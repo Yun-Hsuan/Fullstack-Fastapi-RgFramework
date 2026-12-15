@@ -1,8 +1,39 @@
-.vscode/*
-!.vscode/extensions.json
+# Local GitHub account selector (never commit)
+.gh-account
+
+# Editor / local IDE at experiment root (baseline keeps its own .vscode copy)
+.vscode/
+.idea/
+
+# Secrets and local env overrides at any depth
+.env.local
+.env.*.local
+
+# Dependencies and caches
 node_modules/
-backend/app/frontend/
+**/node_modules/
+.venv/
+**/.venv/
+__pycache__/
+**/__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.uv/
+**/.pixi/
+
+# Build and test outputs per group
+**/build/
+**/dist/
+**/target/
 /test-results/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+coverage/
+htmlcov/
+
+# OS junk
+.DS_Store
+Thumbs.db
