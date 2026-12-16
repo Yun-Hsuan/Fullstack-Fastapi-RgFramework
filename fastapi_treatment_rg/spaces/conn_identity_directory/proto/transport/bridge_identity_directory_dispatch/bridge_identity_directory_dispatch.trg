@@ -5,60 +5,60 @@ rg_ref = "spaces/conn_identity_directory/proto/transport/bridge_identity_directo
 site_id = "bridge_identity_directory_dispatch"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:143809d667e13b03a6e79939c5495740532c93b84bbf55febc3235881a2d0ad6"
+source_digest = "sha256:b58f19ab5441a3785fbf6ad6461fb51278c6947027a0badeae175cacd93db3c1"
 
 [[edges]]
 edge_id = "e001"
 caller_symbol = "dispatch"
 caller_file = "spaces/conn_identity_directory/impl/transport/bridge_identity_directory_dispatch/bridge_identity_directory_dispatch.py"
-caller_line = 25
+caller_line = 79
 callee_symbol = "dispatch"
 callee_site = "bridge_identity_directory_dispatch"
 bond_id = "LOCAL"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/conn_identity_directory/impl/transport/bridge_identity_directory_dispatch/bridge_identity_directory_dispatch.py"
-target_start_line = 25
-target_end_line = 61
+target_start_line = 79
+target_end_line = 84
 
 [[edges]]
 edge_id = "e002"
 caller_symbol = "dispatch"
 caller_file = "spaces/conn_identity_directory/impl/transport/bridge_identity_directory_dispatch/bridge_identity_directory_dispatch.py"
-caller_line = 32
-callee_symbol = "get"
+caller_line = 45
+callee_symbol = "new_credential_store"
 callee_site = "identity_credential_persist"
 bond_id = "@S_conn_identity_directory"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/identity/impl/authn_core/identity_credential_persist/identity_credential_persist.py"
-target_start_line = 1
-target_end_line = 1
+target_start_line = 107
+target_end_line = 107
 
 [[edges]]
 edge_id = "e003"
 caller_symbol = "dispatch"
 caller_file = "spaces/conn_identity_directory/impl/transport/bridge_identity_directory_dispatch/bridge_identity_directory_dispatch.py"
-caller_line = 39
+caller_line = 48
 callee_symbol = "hash_password"
 callee_site = "identity_credential_register"
 bond_id = "@S_conn_identity_directory"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/identity/impl/authn_core/identity_credential_register/identity_credential_register.py"
-target_start_line = 1
-target_end_line = 1
+target_start_line = 28
+target_end_line = 28
 
 [[edges]]
 edge_id = "e004"
 caller_symbol = "dispatch"
 caller_file = "spaces/conn_identity_directory/impl/transport/bridge_identity_directory_dispatch/bridge_identity_directory_dispatch.py"
-caller_line = 45
+caller_line = 51
 callee_symbol = "register_credential"
 callee_site = "identity_credential_register"
 bond_id = "@S_conn_identity_directory"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/identity/impl/authn_core/identity_credential_register/identity_credential_register.py"
-target_start_line = 1
-target_end_line = 1
+target_start_line = 32
+target_end_line = 32

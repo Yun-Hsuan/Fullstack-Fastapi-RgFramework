@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -12,19 +14,24 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
 
 _REPO = Path(__file__).resolve().parents[6]
+_LINK_LOCK = threading.Lock()
 
 
-def _load(rel: str):
+def _link_module(rel: str) -> Any:
+    """Bind one peer once. The module key is the repo-relative path."""
     path = _REPO / rel
-    name = "site_" + path.stem
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(rel)
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    name = "peer:" + rel
+    with _LINK_LOCK:
+        mod = sys.modules.get(name)
+        if mod is not None:
+            return mod
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(rel)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+        return mod
 
 
 class Token(BaseModel):
@@ -50,7 +57,7 @@ class UserPublic(BaseModel):
 
 
 def _settings_mod():
-    return _load(
+    return _link_module(
         "spaces/edge_public/impl/http_edge/edge_settings_load/"
         "edge_settings_load.py"
     )
@@ -75,28 +82,28 @@ AppSettings = _AppSettingsProxy()  # type: ignore[misc]
 
 
 def _identity():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_identity/impl/transport/"
         "bridge_identity_dispatch/bridge_identity_dispatch.py"
     )
 
 
 def _directory():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_directory/impl/transport/"
         "bridge_directory_dispatch/bridge_directory_dispatch.py"
     )
 
 
 def _notify():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_notify/impl/transport/"
         "bridge_notify_dispatch/bridge_notify_dispatch.py"
     )
 
 
 def _edge_admin():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_edge_admin/impl/transport/"
         "bridge_edge_admin_dispatch/bridge_edge_admin_dispatch.py"
     )
@@ -118,6 +125,18 @@ def build_login_router(
     mail_sink: Any = None,
     cred_store: Any = None,
 ) -> APIRouter:
+    identity = _link_module(
+        "spaces/conn_edge_public_identity/impl/transport/"
+        "bridge_identity_dispatch/bridge_identity_dispatch.py"
+    ).dispatch
+    directory = _link_module(
+        "spaces/conn_edge_public_directory/impl/transport/"
+        "bridge_directory_dispatch/bridge_directory_dispatch.py"
+    ).dispatch
+    notify = _link_module(
+        "spaces/conn_edge_public_notify/impl/transport/"
+        "bridge_notify_dispatch/bridge_notify_dispatch.py"
+    ).dispatch
     router = APIRouter(tags=["login"])
     oauth2 = OAuth2PasswordBearer(
         tokenUrl=f"{settings.api_v1_str}/login/access-token"
@@ -125,7 +144,7 @@ def build_login_router(
     creds = cred_store if cred_store is not None else store
 
     def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
-        subject = _identity().dispatch(
+        subject = identity(
             {
                 "routing_key": "decode_access_token",
                 "token": token,
@@ -134,7 +153,7 @@ def build_login_router(
         )["subject"]
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
-        principal = _directory().dispatch(
+        principal = directory(
             {"routing_key": "fetch_by_id", "principal_id": subject, "store": store}
         )["principal"]
         if principal is None:
@@ -147,7 +166,7 @@ def build_login_router(
     def login_access_token(
         form_data: OAuth2PasswordRequestForm = Depends(),
     ) -> Token:
-        checked = _identity().dispatch(
+        checked = identity(
             {
                 "routing_key": "check_credentials",
                 "email": form_data.username,
@@ -160,7 +179,7 @@ def build_login_router(
                 status_code=400, detail="Incorrect email or password"
             )
         ref = checked["ref"]
-        principal = _directory().dispatch(
+        principal = directory(
             {
                 "routing_key": "fetch_by_id",
                 "principal_id": ref["principal_id"],
@@ -169,7 +188,7 @@ def build_login_router(
         )["principal"]
         if principal is None or not principal["is_active"]:
             raise HTTPException(status_code=400, detail="Inactive user")
-        token = _identity().dispatch(
+        token = identity(
             {
                 "routing_key": "mint_access_token",
                 "subject": ref["principal_id"],
@@ -185,11 +204,11 @@ def build_login_router(
 
     @router.post("/password-recovery/{email}", response_model=Message)
     def recover_password(email: str) -> Message:
-        principal = _directory().dispatch(
+        principal = directory(
             {"routing_key": "fetch_by_email", "email": email, "store": store}
         )["principal"]
         if principal is not None:
-            token = _identity().dispatch(
+            token = identity(
                 {
                     "routing_key": "issue_recovery_token",
                     "email": email,
@@ -197,7 +216,7 @@ def build_login_router(
                     "expire_hours": settings.email_reset_token_expire_hours,
                 }
             )["token"]
-            mail = _identity().dispatch(
+            mail = identity(
                 {
                     "routing_key": "build_reset_email_html",
                     "project_name": settings.project_name,
@@ -208,7 +227,7 @@ def build_login_router(
                 }
             )
             if settings.emails_enabled:
-                _notify().dispatch(
+                notify(
                     {
                         "routing_key": "send_mail",
                         "email_to": principal["email"],
@@ -225,7 +244,7 @@ def build_login_router(
 
     @router.post("/reset-password/", response_model=Message)
     def reset_password(body: NewPassword) -> Message:
-        email = _identity().dispatch(
+        email = identity(
             {
                 "routing_key": "verify_recovery_token",
                 "token": body.token,
@@ -234,14 +253,14 @@ def build_login_router(
         )["email"]
         if not email:
             raise HTTPException(status_code=400, detail="Invalid token")
-        principal = _directory().dispatch(
+        principal = directory(
             {"routing_key": "fetch_by_email", "email": email, "store": store}
         )["principal"]
         if principal is None:
             raise HTTPException(status_code=400, detail="Invalid token")
         if not principal["is_active"]:
             raise HTTPException(status_code=400, detail="Inactive user")
-        _identity().dispatch(
+        identity(
             {
                 "routing_key": "apply_password",
                 "principal_id": principal["id"],
@@ -255,7 +274,7 @@ def build_login_router(
 
 
 def new_item_store() -> Any:
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_workspace/impl/transport/"
         "bridge_workspace_dispatch/bridge_workspace_dispatch.py"
     ).dispatch({"routing_key": "new_store"})["store"]
@@ -292,13 +311,13 @@ def create_phase3a_app(
         prefix=prefix,
     )
 
-    health = _load(
+    health = _link_module(
         "spaces/edge_public/impl/http_edge/tenant_surface/"
         "edge_utils_health/edge_utils_health.py"
     )
     app.include_router(health.build_health_router(), prefix=prefix)
 
-    utils_mail = _load(
+    utils_mail = _link_module(
         "spaces/edge_public/impl/http_edge/tenant_surface/"
         "edge_utils_mail/edge_utils_mail.py"
     )
@@ -318,7 +337,7 @@ def create_phase3a_app(
     app.include_router(recover_html_router, prefix=prefix)
 
     # Tenant /users before admin /users so /me is not captured by /{user_id}.
-    users_tenant = _load(
+    users_tenant = _link_module(
         "spaces/edge_public/impl/http_edge/tenant_surface/"
         "edge_users_tenant/edge_users_tenant.py"
     )
@@ -341,7 +360,7 @@ def create_phase3a_app(
     )["router"]
     app.include_router(users_admin_router, prefix=prefix)
 
-    items = _load(
+    items = _link_module(
         "spaces/edge_public/impl/http_edge/tenant_surface/"
         "edge_items_route/edge_items_route.py"
     )
@@ -349,13 +368,13 @@ def create_phase3a_app(
         items.build_items_router(item_store, store, settings), prefix=prefix
     )
 
-    static_admin = _load(
+    static_admin = _link_module(
         "spaces/edge_public/impl/http_edge/tenant_surface/"
         "edge_static_admin/edge_static_admin.py"
     )
     static_admin.mount_admin_spa(app)
 
-    static_console = _load(
+    static_console = _link_module(
         "spaces/edge_public/impl/http_edge/tenant_surface/"
         "edge_static_console/edge_static_console.py"
     )

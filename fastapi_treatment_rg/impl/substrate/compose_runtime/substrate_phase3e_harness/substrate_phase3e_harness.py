@@ -5,26 +5,31 @@ from __future__ import annotations
 import importlib.util
 import os
 import sys
+import threading
 from pathlib import Path
 from typing import Any
 
 from sqlalchemy import text
 
 _REPO = Path(__file__).resolve().parents[4]
+_LINK_LOCK = threading.Lock()
 
 
-def _load(rel: str):
+def _link_module(rel: str) -> Any:
+    """Bind one peer once. The module key is the repo-relative path."""
     path = _REPO / rel
-    name = "site_" + path.stem
-    if name in sys.modules:
-        return sys.modules[name]
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(rel)
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    name = "peer:" + rel
+    with _LINK_LOCK:
+        mod = sys.modules.get(name)
+        if mod is not None:
+            return mod
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(rel)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+        return mod
 
 
 def ensure_database_url() -> str:
@@ -51,21 +56,21 @@ def truncate_all(engine: Any) -> None:
 
 
 def _directory_bridge():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_directory/impl/transport/"
         "bridge_directory_dispatch/bridge_directory_dispatch.py"
     )
 
 
 def _identity_bridge():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_identity/impl/transport/"
         "bridge_identity_dispatch/bridge_identity_dispatch.py"
     )
 
 
 def _workspace_bridge():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_workspace/impl/transport/"
         "bridge_workspace_dispatch/bridge_workspace_dispatch.py"
     )
@@ -74,7 +79,7 @@ def _workspace_bridge():
 def build_sql_stores() -> tuple[Any, Any, Any, Any]:
     """Return (engine, principal_store, credential_store, item_store)."""
     ensure_database_url()
-    migrate = _load(
+    migrate = _link_module(
         "impl/substrate/compose_runtime/substrate_schema_migrate/"
         "substrate_schema_migrate.py"
     )

@@ -16,6 +16,7 @@ CHECKERS = [
     ("bad_ssot_binding", "check_ssot_bindings.py"),
     ("bad_hub_target_plane", "check_hub_target_planes.py"),
     ("bad_envelope_vocab", "check_connector_envelope_vocab.py"),
+    ("bad_peer_link", "check_peer_link_binding.py"),
 ]
 
 
@@ -61,8 +62,8 @@ def main(argv: list[str]) -> int:
         if missed:
             print(f"fixture misses: {missed}", file=sys.stderr)
             return 2
-        # Accept: exit 1 when all six tripped (fail-closed demonstrated)
-        return 1 if len(tripped) == 6 else 2
+        # Accept: exit 1 when all seven tripped (fail-closed demonstrated)
+        return 1 if len(tripped) == 7 else 2
     return 1 if live_errors else 0
 
 

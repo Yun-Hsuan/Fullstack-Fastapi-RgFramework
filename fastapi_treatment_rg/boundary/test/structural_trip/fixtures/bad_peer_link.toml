@@ -1,0 +1,10 @@
+fixture_id = "bad_peer_link"
+illegal_shape = "stem_keyed_site_load_and_dispatch_exec"
+source_lines = [
+  "def load(path):",
+  "    name = 'site_' + path.stem",
+  "    spec = importlib.util.spec_from_file_location(name, path)",
+  "def dispatch(payload):",
+  "    spec = importlib.util.spec_from_file_location('peer', payload)",
+  "    spec.loader.exec_module(mod)",
+]

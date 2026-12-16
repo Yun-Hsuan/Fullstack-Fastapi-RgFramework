@@ -5,7 +5,7 @@ rg_ref = "spaces/directory/proto/principal_dir/directory_principal_persist/direc
 site_id = "directory_principal_persist"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:6df241de4fd7b25a0c031c064dfbc31b289da9c2f3205f3ab6ca8c71707dc94e"
+source_digest = "sha256:9b27967ec5469f7e085a486359030e487dfa76c82b9ccab10594378f6e502510"
 
 [[edges]]
 edge_id = "e001"

@@ -56,7 +56,7 @@ outputs = ["APIRouter"]
 intent = "Mount admin /users CRUD; cascade item delete via workspace connector."
 requires = []
 ensures = []
-invariant = []
+invariant = ["peer modules resolve once at t_init into a path-keyed link table; this symbol does not call spec_from_file_location or exec_module"]
 
 [algorithm]
 strategy = "KEYED_LOOKUP"

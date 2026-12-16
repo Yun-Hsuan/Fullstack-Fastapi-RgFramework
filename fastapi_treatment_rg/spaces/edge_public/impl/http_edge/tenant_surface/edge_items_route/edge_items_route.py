@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -11,20 +13,24 @@ from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, Field
 
 _REPO = Path(__file__).resolve().parents[6]
+_LINK_LOCK = threading.Lock()
 
 
-def _load(rel: str):
+def _link_module(rel: str) -> Any:
+    """Bind one peer once. The module key is the repo-relative path."""
     path = _REPO / rel
-    name = "site_" + path.stem
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(rel)
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    name = "peer:" + rel
+    with _LINK_LOCK:
+        mod = sys.modules.get(name)
+        if mod is not None:
+            return mod
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(rel)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+        return mod
 
 
 class UserPublic(BaseModel):
@@ -63,21 +69,21 @@ class Message(BaseModel):
 
 
 def _identity():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_identity/impl/transport/"
         "bridge_identity_dispatch/bridge_identity_dispatch.py"
     )
 
 
 def _directory():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_directory/impl/transport/"
         "bridge_directory_dispatch/bridge_directory_dispatch.py"
     )
 
 
 def _workspace():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_workspace/impl/transport/"
         "bridge_workspace_dispatch/bridge_workspace_dispatch.py"
     )
@@ -86,13 +92,25 @@ def _workspace():
 def build_items_router(
     item_store: Any, user_store: Any, settings: Any
 ) -> APIRouter:
+    identity = _link_module(
+        "spaces/conn_edge_public_identity/impl/transport/"
+        "bridge_identity_dispatch/bridge_identity_dispatch.py"
+    ).dispatch
+    directory = _link_module(
+        "spaces/conn_edge_public_directory/impl/transport/"
+        "bridge_directory_dispatch/bridge_directory_dispatch.py"
+    ).dispatch
+    workspace = _link_module(
+        "spaces/conn_edge_public_workspace/impl/transport/"
+        "bridge_workspace_dispatch/bridge_workspace_dispatch.py"
+    ).dispatch
     router = APIRouter(prefix="/items", tags=["items"])
     oauth2 = OAuth2PasswordBearer(
         tokenUrl=f"{getattr(settings, 'api_v1_str', '/api/v1')}/login/access-token"
     )
 
     def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
-        subject = _identity().dispatch(
+        subject = identity(
             {
                 "routing_key": "decode_access_token",
                 "token": token,
@@ -101,7 +119,7 @@ def build_items_router(
         )["subject"]
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
-        principal = _directory().dispatch(
+        principal = directory(
             {"routing_key": "fetch_by_id", "principal_id": subject, "store": user_store}
         )["principal"]
         if principal is None:
@@ -116,7 +134,7 @@ def build_items_router(
         skip: int = 0,
         limit: int = 100,
     ) -> ItemsPublic:
-        listed = _workspace().dispatch(
+        listed = workspace(
             {
                 "routing_key": "list_items",
                 "store": item_store,
@@ -136,7 +154,7 @@ def build_items_router(
         id: str,
         current_user: UserPublic = Depends(get_current_user),
     ) -> ItemPublic:
-        result = _workspace().dispatch(
+        result = workspace(
             {
                 "routing_key": "read_item",
                 "store": item_store,
@@ -156,7 +174,7 @@ def build_items_router(
         item_in: ItemCreate,
         current_user: UserPublic = Depends(get_current_user),
     ) -> ItemPublic:
-        created = _workspace().dispatch(
+        created = workspace(
             {
                 "routing_key": "create_item",
                 "store": item_store,
@@ -173,7 +191,7 @@ def build_items_router(
         item_in: ItemUpdate,
         current_user: UserPublic = Depends(get_current_user),
     ) -> ItemPublic:
-        result = _workspace().dispatch(
+        result = workspace(
             {
                 "routing_key": "update_item",
                 "store": item_store,
@@ -194,7 +212,7 @@ def build_items_router(
         id: str,
         current_user: UserPublic = Depends(get_current_user),
     ) -> Message:
-        result = _workspace().dispatch(
+        result = workspace(
             {
                 "routing_key": "delete_item",
                 "store": item_store,

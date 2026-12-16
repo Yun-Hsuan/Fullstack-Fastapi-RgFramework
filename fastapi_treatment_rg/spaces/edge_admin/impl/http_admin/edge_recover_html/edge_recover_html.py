@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -12,19 +14,24 @@ from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
 
 _REPO = Path(__file__).resolve().parents[5]
+_LINK_LOCK = threading.Lock()
 
 
-def _load(rel: str):
+def _link_module(rel: str) -> Any:
+    """Bind one peer once. The module key is the repo-relative path."""
     path = _REPO / rel
-    name = "site_" + path.stem
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(rel)
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    name = "peer:" + rel
+    with _LINK_LOCK:
+        mod = sys.modules.get(name)
+        if mod is not None:
+            return mod
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(rel)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+        return mod
 
 
 class UserPublic(BaseModel):
@@ -40,21 +47,25 @@ def build_recover_html_router(
     settings: Any,
     mail_sink: Any = None,
 ) -> APIRouter:
+    identity = _link_module(
+        "spaces/conn_edge_admin_identity/impl/transport/"
+        "bridge_identity_dispatch/bridge_identity_dispatch.py"
+    ).dispatch
+    directory = _link_module(
+        "spaces/conn_edge_admin_directory/impl/transport/"
+        "bridge_directory_dispatch/bridge_directory_dispatch.py"
+    ).dispatch
+    access = _link_module(
+        "spaces/conn_edge_admin_access/impl/transport/"
+        "bridge_access_dispatch/bridge_access_dispatch.py"
+    ).dispatch
     router = APIRouter(tags=["login"])
     oauth2 = OAuth2PasswordBearer(
         tokenUrl=f"{getattr(settings, 'api_v1_str', '/api/v1')}/login/access-token"
     )
 
     def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
-        identity = _load(
-            "spaces/conn_edge_admin_identity/impl/transport/"
-            "bridge_identity_dispatch/bridge_identity_dispatch.py"
-        )
-        directory = _load(
-            "spaces/conn_edge_admin_directory/impl/transport/"
-            "bridge_directory_dispatch/bridge_directory_dispatch.py"
-        )
-        subject = identity.dispatch(
+        subject = identity(
             {
                 "routing_key": "decode_access_token",
                 "token": token,
@@ -63,7 +74,7 @@ def build_recover_html_router(
         )["subject"]
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
-        principal = directory.dispatch(
+        principal = directory(
             {"routing_key": "fetch_by_id", "principal_id": subject, "store": store}
         )["principal"]
         if principal is None:
@@ -75,11 +86,7 @@ def build_recover_html_router(
     def require_superuser(
         current_user: UserPublic = Depends(get_current_user),
     ) -> UserPublic:
-        access = _load(
-            "spaces/conn_edge_admin_access/impl/transport/"
-            "bridge_access_dispatch/bridge_access_dispatch.py"
-        )
-        result = access.dispatch(
+        result = access(
             {
                 "routing_key": "require_superuser",
                 "is_superuser": current_user.is_superuser,
@@ -98,15 +105,7 @@ def build_recover_html_router(
         response_class=HTMLResponse,
     )
     def recover_password_html_content(email: str) -> HTMLResponse:
-        identity = _load(
-            "spaces/conn_edge_admin_identity/impl/transport/"
-            "bridge_identity_dispatch/bridge_identity_dispatch.py"
-        )
-        directory = _load(
-            "spaces/conn_edge_admin_directory/impl/transport/"
-            "bridge_directory_dispatch/bridge_directory_dispatch.py"
-        )
-        principal = directory.dispatch(
+        principal = directory(
             {"routing_key": "fetch_by_email", "email": email, "store": store}
         )["principal"]
         if principal is None:
@@ -116,7 +115,7 @@ def build_recover_html_router(
                     "The user with this username does not exist in the system."
                 ),
             )
-        token = identity.dispatch(
+        token = identity(
             {
                 "routing_key": "issue_recovery_token",
                 "email": email,
@@ -124,7 +123,7 @@ def build_recover_html_router(
                 "expire_hours": settings.email_reset_token_expire_hours,
             }
         )["token"]
-        mail = identity.dispatch(
+        mail = identity(
             {
                 "routing_key": "build_reset_email_html",
                 "project_name": settings.project_name,

@@ -6,6 +6,8 @@ Daylight: inline HTML vs baseline Jinja test_email.html.
 from __future__ import annotations
 
 import importlib.util
+import sys
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -14,20 +16,24 @@ from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, EmailStr
 
 _REPO = Path(__file__).resolve().parents[6]
+_LINK_LOCK = threading.Lock()
 
 
-def _load(rel: str):
+def _link_module(rel: str) -> Any:
+    """Bind one peer once. The module key is the repo-relative path."""
     path = _REPO / rel
-    name = "site_" + path.stem
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(rel)
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    name = "peer:" + rel
+    with _LINK_LOCK:
+        mod = sys.modules.get(name)
+        if mod is not None:
+            return mod
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(rel)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+        return mod
 
 
 class UserPublic(BaseModel):
@@ -43,28 +49,28 @@ class Message(BaseModel):
 
 
 def _identity():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_identity/impl/transport/"
         "bridge_identity_dispatch/bridge_identity_dispatch.py"
     )
 
 
 def _directory():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_directory/impl/transport/"
         "bridge_directory_dispatch/bridge_directory_dispatch.py"
     )
 
 
 def _access():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_access/impl/transport/"
         "bridge_access_dispatch/bridge_access_dispatch.py"
     )
 
 
 def _notify():
-    return _load(
+    return _link_module(
         "spaces/conn_edge_public_notify/impl/transport/"
         "bridge_notify_dispatch/bridge_notify_dispatch.py"
     )
@@ -82,13 +88,29 @@ def _compose_test_email(*, project_name: str, email_to: str) -> tuple[str, str]:
 def build_utils_mail_router(
     user_store: Any, settings: Any, mail_sink: Any = None
 ) -> APIRouter:
+    identity = _link_module(
+        "spaces/conn_edge_public_identity/impl/transport/"
+        "bridge_identity_dispatch/bridge_identity_dispatch.py"
+    ).dispatch
+    directory = _link_module(
+        "spaces/conn_edge_public_directory/impl/transport/"
+        "bridge_directory_dispatch/bridge_directory_dispatch.py"
+    ).dispatch
+    access = _link_module(
+        "spaces/conn_edge_public_access/impl/transport/"
+        "bridge_access_dispatch/bridge_access_dispatch.py"
+    ).dispatch
+    notify = _link_module(
+        "spaces/conn_edge_public_notify/impl/transport/"
+        "bridge_notify_dispatch/bridge_notify_dispatch.py"
+    ).dispatch
     router = APIRouter(prefix="/utils", tags=["utils"])
     oauth2 = OAuth2PasswordBearer(
         tokenUrl=f"{getattr(settings, 'api_v1_str', '/api/v1')}/login/access-token"
     )
 
     def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
-        subject = _identity().dispatch(
+        subject = identity(
             {
                 "routing_key": "decode_access_token",
                 "token": token,
@@ -97,7 +119,7 @@ def build_utils_mail_router(
         )["subject"]
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
-        principal = _directory().dispatch(
+        principal = directory(
             {"routing_key": "fetch_by_id", "principal_id": subject, "store": user_store}
         )["principal"]
         if principal is None:
@@ -109,7 +131,7 @@ def build_utils_mail_router(
     def require_superuser(
         current_user: UserPublic = Depends(get_current_user),
     ) -> UserPublic:
-        result = _access().dispatch(
+        result = access(
             {
                 "routing_key": "require_superuser",
                 "is_superuser": current_user.is_superuser,
@@ -133,7 +155,7 @@ def build_utils_mail_router(
             project_name=settings.project_name, email_to=str(email_to)
         )
         if getattr(settings, "emails_enabled", True):
-            _notify().dispatch(
+            notify(
                 {
                     "routing_key": "send_mail",
                     "email_to": str(email_to),

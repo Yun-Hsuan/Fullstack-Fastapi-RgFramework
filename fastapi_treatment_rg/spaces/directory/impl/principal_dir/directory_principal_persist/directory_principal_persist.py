@@ -41,11 +41,11 @@ def _fetch_types():
         / "directory_principal_fetch.py"
     )
     name = "site_directory_principal_fetch"
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(str(path))
     mod = sys.modules.get(name)
     if mod is None:
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(str(path))
         mod = importlib.util.module_from_spec(spec)
         sys.modules[name] = mod
         spec.loader.exec_module(mod)

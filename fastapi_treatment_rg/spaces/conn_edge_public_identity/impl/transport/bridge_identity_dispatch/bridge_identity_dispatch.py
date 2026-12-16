@@ -3,47 +3,74 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
+import threading
 from pathlib import Path
 from typing import Any
 
 _REPO = Path(__file__).resolve().parents[5]
+_LINK_LOCK = threading.Lock()
 
 
-def _load(rel: str):
+def _link_module(rel: str) -> Any:
+    """Bind one peer once. The module key is the repo-relative path."""
     path = _REPO / rel
-    name = "site_" + path.stem
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(rel)
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    name = "peer:" + rel
+    with _LINK_LOCK:
+        mod = sys.modules.get(name)
+        if mod is not None:
+            return mod
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(rel)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+        return mod
 
 
-def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
-    routing_key = payload["routing_key"]
-    if routing_key == "new_credential_store":
-        persist = _load(
-            "spaces/identity/impl/authn_core/identity_credential_persist/"
-            "identity_credential_persist.py"
-        )
+def _bind() -> dict[str, Any]:
+    """t_init: path-keyed peers for identity routing keys."""
+    persist = _link_module(
+        "spaces/identity/impl/authn_core/identity_credential_persist/"
+        "identity_credential_persist.py"
+    )
+    check = _link_module(
+        "spaces/identity/impl/authn_core/identity_credential_check/"
+        "identity_credential_check.py"
+    )
+    mint = _link_module(
+        "spaces/identity/impl/authn_core/identity_token_mint/"
+        "identity_token_mint.py"
+    )
+    recovery = _link_module(
+        "spaces/identity/impl/authn_core/identity_recovery_flow/"
+        "identity_recovery_flow.py"
+    )
+    register = _link_module(
+        "spaces/identity/impl/authn_core/identity_credential_register/"
+        "identity_credential_register.py"
+    )
+    password = _link_module(
+        "spaces/identity/impl/authn_core/identity_password_apply/"
+        "identity_password_apply.py"
+    )
+
+    def new_credential_store(payload: dict[str, Any]) -> dict[str, Any]:
         return {"store": persist.new_credential_store(payload.get("engine"))}
-    if routing_key == "delete_credential":
+
+    def delete_credential(payload: dict[str, Any]) -> dict[str, Any]:
         store = payload["store"]
         ok = store.delete_credential(payload["principal_id"])
         return {"ok": ok}
-    if routing_key == "update_credential_email":
+
+    def update_credential_email(payload: dict[str, Any]) -> dict[str, Any]:
         store = payload["store"]
         store.update_email(payload["principal_id"], payload["email"])
         return {"ok": True}
-    if routing_key == "check_credentials":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_credential_check/"
-            "identity_credential_check.py"
-        )
-        ref = mod.check_credentials(
+
+    def check_credentials(payload: dict[str, Any]) -> dict[str, Any]:
+        ref = check.check_credentials(
             payload["email"], payload["password"], payload["store"]
         )
         if ref is None:
@@ -56,46 +83,33 @@ def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
                 "is_active": ref.is_active,
             },
         }
-    if routing_key == "mint_access_token":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_token_mint/"
-            "identity_token_mint.py"
-        )
-        token = mod.mint_access_token(
+
+    def mint_access_token(payload: dict[str, Any]) -> dict[str, Any]:
+        token = mint.mint_access_token(
             payload["subject"], payload["expires_minutes"], payload["secret"]
         )
         return {"access_token": token}
-    if routing_key == "decode_access_token":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_token_mint/"
-            "identity_token_mint.py"
-        )
-        sub = mod.decode_access_token(payload["token"], payload["secret"])
+
+    def decode_access_token(payload: dict[str, Any]) -> dict[str, Any]:
+        sub = mint.decode_access_token(payload["token"], payload["secret"])
         return {"subject": sub}
-    if routing_key == "issue_recovery_token":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_recovery_flow/"
-            "identity_recovery_flow.py"
-        )
-        token = mod.issue_recovery_token(
+
+    def issue_recovery_token(payload: dict[str, Any]) -> dict[str, Any]:
+        token = recovery.issue_recovery_token(
             payload["email"],
             payload["secret"],
             payload.get("expire_hours", 48),
         )
         return {"token": token}
-    if routing_key == "verify_recovery_token":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_recovery_flow/"
-            "identity_recovery_flow.py"
+
+    def verify_recovery_token(payload: dict[str, Any]) -> dict[str, Any]:
+        email = recovery.verify_recovery_token(
+            payload["token"], payload["secret"]
         )
-        email = mod.verify_recovery_token(payload["token"], payload["secret"])
         return {"email": email}
-    if routing_key == "build_reset_email_html":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_recovery_flow/"
-            "identity_recovery_flow.py"
-        )
-        subject, html = mod.build_reset_email_html(
+
+    def build_reset_email_html(payload: dict[str, Any]) -> dict[str, Any]:
+        subject, html = recovery.build_reset_email_html(
             project_name=payload["project_name"],
             email=payload["email"],
             token=payload["token"],
@@ -103,40 +117,54 @@ def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
             valid_hours=payload["valid_hours"],
         )
         return {"subject": subject, "html_content": html}
-    if routing_key == "apply_password":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_password_apply/"
-            "identity_password_apply.py"
-        )
-        ok = mod.apply_password(
+
+    def apply_password(payload: dict[str, Any]) -> dict[str, Any]:
+        ok = password.apply_password(
             payload["principal_id"], payload["new_password"], payload["store"]
         )
         return {"ok": ok}
-    if routing_key == "hash_password":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_credential_register/"
-            "identity_credential_register.py"
-        )
-        return {"hashed_password": mod.hash_password(payload["password"])}
-    if routing_key == "register_credential":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_credential_register/"
-            "identity_credential_register.py"
-        )
-        ok = mod.register_credential(
+
+    def hash_password(payload: dict[str, Any]) -> dict[str, Any]:
+        return {"hashed_password": register.hash_password(payload["password"])}
+
+    def register_credential(payload: dict[str, Any]) -> dict[str, Any]:
+        ok = register.register_credential(
             payload["store"],
             payload["principal_id"],
             payload["password"],
             email=payload.get("email"),
         )
         return {"ok": ok}
-    if routing_key == "verify_current_password":
-        mod = _load(
-            "spaces/identity/impl/authn_core/identity_credential_register/"
-            "identity_credential_register.py"
-        )
-        ok = mod.verify_current_password(
+
+    def verify_current_password(payload: dict[str, Any]) -> dict[str, Any]:
+        ok = register.verify_current_password(
             payload["store"], payload["principal_id"], payload["password"]
         )
         return {"ok": ok}
-    raise ValueError(f"unknown routing_key: {routing_key}")
+
+    return {
+        "new_credential_store": new_credential_store,
+        "delete_credential": delete_credential,
+        "update_credential_email": update_credential_email,
+        "check_credentials": check_credentials,
+        "mint_access_token": mint_access_token,
+        "decode_access_token": decode_access_token,
+        "issue_recovery_token": issue_recovery_token,
+        "verify_recovery_token": verify_recovery_token,
+        "build_reset_email_html": build_reset_email_html,
+        "apply_password": apply_password,
+        "hash_password": hash_password,
+        "register_credential": register_credential,
+        "verify_current_password": verify_current_password,
+    }
+
+
+_ROUTES = _bind()
+
+
+def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
+    routing_key = payload["routing_key"]
+    handler = _ROUTES.get(routing_key)
+    if handler is None:
+        raise ValueError(f"unknown routing_key: {routing_key}")
+    return handler(payload)

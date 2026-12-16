@@ -168,3 +168,31 @@ def test_reset_password_ok(harness):
         data={"username": "user@example.com", "password": "newsecret1"},
     )
     assert ok.status_code == 200
+
+
+def test_second_login_does_not_relink(harness):
+    """After create_phase3a_app, the second login does not resolve peers again."""
+    real = importlib.util.spec_from_file_location
+    calls = {"n": 0}
+
+    def _counting(*args, **kwargs):
+        calls["n"] += 1
+        return real(*args, **kwargs)
+
+    client = harness["client"]
+    first = client.post(
+        "/api/v1/login/access-token",
+        data={"username": "user@example.com", "password": "secret123"},
+    )
+    assert first.status_code == 200
+    importlib.util.spec_from_file_location = _counting
+    try:
+        calls["n"] = 0
+        second = client.post(
+            "/api/v1/login/access-token",
+            data={"username": "user@example.com", "password": "secret123"},
+        )
+    finally:
+        importlib.util.spec_from_file_location = real
+    assert second.status_code == 200
+    assert calls["n"] == 0

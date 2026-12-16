@@ -25,7 +25,7 @@ outputs = ["dict"]
 intent = "Serialize/deserialize/forward only; no business branches. Envelope closed vocab."
 requires = []
 ensures = []
-invariant = []
+invariant = ["peer modules resolve once at t_init into a path-keyed link table; this symbol does not call spec_from_file_location or exec_module"]
 
 [algorithm]
 strategy = "KEYED_LOOKUP"
@@ -35,7 +35,7 @@ space_complexity = "O(1)"
 [memory_and_effects]
 memory_policy = "NONE"
 ownership_model = "VALUE_COPY"
-global_state = "FORBIDDEN"
+global_state = "SCOPED_SINGLETON_EXPLICIT"
 mutation = "LOCAL_EPHEMERAL"
 ambient_io = "NONE"
 banned_ast = []

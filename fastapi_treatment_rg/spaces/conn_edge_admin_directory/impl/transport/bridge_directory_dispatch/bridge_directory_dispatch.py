@@ -3,24 +3,30 @@
 from __future__ import annotations
 
 import importlib.util
+import sys
+import threading
 from pathlib import Path
 from typing import Any
 
 _REPO = Path(__file__).resolve().parents[5]
+_LINK_LOCK = threading.Lock()
 
 
-def _load(rel: str):
+def _link_module(rel: str) -> Any:
+    """Bind one peer once. The module key is the repo-relative path."""
     path = _REPO / rel
-    name = "site_" + path.stem
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(rel)
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    name = "peer:" + rel
+    with _LINK_LOCK:
+        mod = sys.modules.get(name)
+        if mod is not None:
+            return mod
+        spec = importlib.util.spec_from_file_location(name, path)
+        if spec is None or spec.loader is None:
+            raise ImportError(rel)
+        mod = importlib.util.module_from_spec(spec)
+        sys.modules[name] = mod
+        spec.loader.exec_module(mod)
+        return mod
 
 
 def _public(row: Any) -> dict[str, Any]:
@@ -33,40 +39,45 @@ def _public(row: Any) -> dict[str, Any]:
     }
 
 
-def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
-    routing_key = payload["routing_key"]
-    fetch = _load(
+def _bind() -> dict[str, Any]:
+    """t_init: path-keyed peers for directory routing keys."""
+    fetch = _link_module(
         "spaces/directory/impl/principal_dir/directory_principal_fetch/"
         "directory_principal_fetch.py"
     )
-    if routing_key == "new_store":
-        persist = _load(
-            "spaces/directory/impl/principal_dir/directory_principal_persist/"
-            "directory_principal_persist.py"
-        )
+    persist = _link_module(
+        "spaces/directory/impl/principal_dir/directory_principal_persist/"
+        "directory_principal_persist.py"
+    )
+    listing = _link_module(
+        "spaces/directory/impl/principal_dir/directory_principal_list/"
+        "directory_principal_list.py"
+    )
+    write = _link_module(
+        "spaces/directory/impl/principal_dir/directory_principal_write/"
+        "directory_principal_write.py"
+    )
+
+    def new_store(payload: dict[str, Any]) -> dict[str, Any]:
         return {"store": persist.new_principal_store(payload.get("engine"))}
-    if routing_key == "fetch_by_email":
+
+    def fetch_by_email(payload: dict[str, Any]) -> dict[str, Any]:
         row = fetch.fetch_by_email(payload["email"], payload["store"])
         return {"principal": None if row is None else _public(row)}
-    if routing_key == "fetch_by_id":
+
+    def fetch_by_id(payload: dict[str, Any]) -> dict[str, Any]:
         row = fetch.fetch_by_id(payload["principal_id"], payload["store"])
         return {"principal": None if row is None else _public(row)}
-    if routing_key == "list_principals":
-        listing = _load(
-            "spaces/directory/impl/principal_dir/directory_principal_list/"
-            "directory_principal_list.py"
-        )
+
+    def list_principals(payload: dict[str, Any]) -> dict[str, Any]:
         rows, count = listing.list_principals(
             payload["store"],
             skip=payload.get("skip", 0),
             limit=payload.get("limit", 100),
         )
-        return {"data": [_public(r) for r in rows], "count": count}
-    write = _load(
-        "spaces/directory/impl/principal_dir/directory_principal_write/"
-        "directory_principal_write.py"
-    )
-    if routing_key == "create_principal":
+        return {"data": [_public(row) for row in rows], "count": count}
+
+    def create_principal(payload: dict[str, Any]) -> dict[str, Any]:
         result = write.create_principal(
             payload["store"],
             email=payload["email"],
@@ -79,7 +90,8 @@ def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
         if result == "conflict":
             return {"status": "conflict", "principal": None}
         return {"status": "ok", "principal": _public(result)}
-    if routing_key == "update_principal":
+
+    def update_principal(payload: dict[str, Any]) -> dict[str, Any]:
         result = write.update_principal(
             payload["store"], payload["principal_id"], payload.get("patch", {})
         )
@@ -88,7 +100,28 @@ def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
         if result == "conflict":
             return {"status": "conflict", "principal": None}
         return {"status": "ok", "principal": _public(result)}
-    if routing_key == "delete_principal":
+
+    def delete_principal(payload: dict[str, Any]) -> dict[str, Any]:
         ok = write.delete_principal(payload["store"], payload["principal_id"])
         return {"ok": ok}
-    raise ValueError(f"unknown routing_key: {routing_key}")
+
+    return {
+        "new_store": new_store,
+        "fetch_by_email": fetch_by_email,
+        "fetch_by_id": fetch_by_id,
+        "list_principals": list_principals,
+        "create_principal": create_principal,
+        "update_principal": update_principal,
+        "delete_principal": delete_principal,
+    }
+
+
+_ROUTES = _bind()
+
+
+def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
+    routing_key = payload["routing_key"]
+    handler = _ROUTES.get(routing_key)
+    if handler is None:
+        raise ValueError(f"unknown routing_key: {routing_key}")
+    return handler(payload)

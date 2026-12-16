@@ -19,6 +19,7 @@ CHECKERS = [
     ("bad_ssot_binding", "check_ssot_bindings.py"),
     ("bad_hub_target_plane", "check_hub_target_planes.py"),
     ("bad_envelope_vocab", "check_connector_envelope_vocab.py"),
+    ("bad_peer_link", "check_peer_link_binding.py"),
 ]
 
 
