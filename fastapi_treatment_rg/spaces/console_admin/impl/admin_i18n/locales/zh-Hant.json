@@ -1,0 +1,18 @@
+{
+  "nav.users": "Users",
+  "nav.dashboard": "Dashboard",
+  "nav.items": "Items",
+  "users.title": "Users",
+  "users.subtitle": "Manage user accounts and permissions",
+  "users.add": "Add User",
+  "users.edit": "Edit User",
+  "users.delete": "Delete User",
+  "users.toast.created": "User created successfully",
+  "users.toast.updated": "User updated successfully",
+  "users.toast.deleted": "The user was deleted successfully",
+  "common.save": "Save",
+  "common.cancel": "Cancel",
+  "common.delete": "Delete",
+  "common.superuser": "Superuser",
+  "common.user": "User"
+}

@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Thin DELEGATE_HUB shim: project .tools/bin/bun only (no host bun).
+# Prepend .tools/bin so nested package.json "bun ..." children resolve the same CLI.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/.tools/bin"
+BUN="$BIN/bun"
+if [[ ! -x "$BUN" ]]; then
+  echo "scripts/bun: missing $BUN" >&2
+  echo "Run: ./scripts/bootstrap_tools.sh" >&2
+  exit 1
+fi
+export PATH="$BIN:$PATH"
+exec "$BUN" "$@"

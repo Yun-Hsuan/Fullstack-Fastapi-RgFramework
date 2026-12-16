@@ -1,0 +1,3 @@
+# DELEGATE_HUB trampoline — local overlay under impl/substrate/compose_runtime/
+include:
+  - path: impl/substrate/compose_runtime/compose.override.yml

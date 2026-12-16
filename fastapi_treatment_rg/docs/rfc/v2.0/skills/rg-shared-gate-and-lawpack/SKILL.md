@@ -1,6 +1,6 @@
 ---
 name: rg-shared-gate-and-lawpack
-description: "RFC 1.9 Chapter 3.0 shared gate and plane_law_pack skill. Load before bootstrapping a SPACE or PLANE, authoring any top PLANE_PRG plane_law_pack (sections 0-6 and embedded rg_vocabulary/trg_vocabulary), checking valid_read, or running .rg/.trg pair-scan pre-checks."
+description: "RFC 2.0 Chapter 3.0 shared gate and plane_law_pack skill. Load before bootstrapping a SPACE or PLANE, authoring any top PLANE_PRG plane_law_pack (sections 0-6 and embedded rg_vocabulary/trg_vocabulary), checking valid_read, or running .rg/.trg pair-scan pre-checks."
 ---
 
 ## Chapter 3.0 Shared paradigm rules (gate)

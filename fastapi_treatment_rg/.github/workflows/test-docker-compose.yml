@@ -1,0 +1,13 @@
+# DELEGATE_HUB trampoline for test-docker-compose.yml
+# Real check recipes live under impl/substrate/ci_gate/
+name: test-docker-compose
+on:
+  workflow_dispatch:
+jobs:
+  delegate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run substrate ci_gate smoke_full_stack
+        run: bash impl/substrate/ci_gate/smoke_full_stack.sh

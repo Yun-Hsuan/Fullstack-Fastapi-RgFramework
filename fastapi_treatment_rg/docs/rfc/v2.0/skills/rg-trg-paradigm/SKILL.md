@@ -1,6 +1,6 @@
 ---
 name: rg-trg-paradigm
-description: "RFC 1.9 Chapter 3.3 .trg paradigm skill. Load when bootstrapping (PENDING_IMPL), rebuilding (real SHA-256 and 12-key line spans), or auditing any .trg machine-only surgical span index file."
+description: "RFC 2.0 Chapter 3.3 .trg paradigm skill. Load when bootstrapping (PENDING_IMPL), rebuilding (real SHA-256 and 12-key line spans), or auditing any .trg machine-only surgical span index file."
 ---
 
 ## Chapter 3.3 `.trg` paradigm
@@ -33,7 +33,7 @@ Actor timing: Part 2
 
 `[header]`, all required:
 
-- `schema_version`: `"1.9"` (`.trg` schema; not app version; not `.rg` revision).
+- `schema_version`: `"2.0"` (`.trg` schema; not app version; not `.rg` revision).
 - `trg_id`: unique primary key for this file's life.
 - `rg_ref`: `repo_root_relative_path` of the paired `.rg`.
 - `site_id`: site stem under that region's `proto/<site>/`.
@@ -63,7 +63,7 @@ Example shape (non-normative):
 
 ```toml
 [header]
-schema_version = "1.9"
+schema_version = "2.0"
 trg_id = "trg_foo_bar_baz_001"
 rg_ref = "proto/foo/foo_bar_baz/foo_bar_baz.rg"
 site_id = "foo_bar_baz"

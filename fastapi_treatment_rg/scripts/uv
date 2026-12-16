@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Thin DELEGATE_HUB shim: project .tools/bin/uv only (no host uv).
+# Prepend .tools/bin so nested uv/python children resolve the same CLI.
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+BIN="$ROOT/.tools/bin"
+UV="$BIN/uv"
+if [[ ! -x "$UV" ]]; then
+  echo "scripts/uv: missing $UV" >&2
+  echo "Run: ./scripts/bootstrap_tools.sh" >&2
+  exit 1
+fi
+export PATH="$BIN:$PATH"
+exec "$UV" "$@"

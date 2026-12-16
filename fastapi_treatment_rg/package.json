@@ -1,0 +1,15 @@
+{
+  "name": "fastapi-treatment-rg",
+  "private": true,
+  "description": "DELEGATE_HUB trampoline; bun workspace under spaces/console_tenant and impl/substrate/pkg_js/",
+  "workspaces": [
+    "spaces/console_tenant/impl/web_console",
+    "spaces/console_admin/impl/admin_console",
+    "impl/substrate/pkg_js"
+  ],
+  "scripts": {
+    "dev": "bun run --filter console-tenant-web --filter console-admin-web dev",
+    "build": "bun run --filter console-tenant-web build && bun run --filter console-admin-web build",
+    "test": "bun run --filter console-tenant-web test"
+  }
+}

@@ -1,0 +1,94 @@
+# Multi-stage backend image: bun-build console, then Python ASGI via uv.
+# CLI versions must match impl/substrate/host_toolchain/tool_pins.env
+# (ARG defaults below are the Docker FROM/COPY wire; RUN asserts pin file).
+
+ARG BUN_VERSION=1.2.5
+ARG UV_VERSION=0.9.26
+
+FROM oven/bun:${BUN_VERSION} AS console-build
+
+ARG BUN_VERSION
+COPY impl/substrate/host_toolchain/tool_pins.env /tmp/tool_pins.env
+RUN set -e; \
+    PIN_BUN="$(grep '^BUN_VERSION=' /tmp/tool_pins.env | cut -d= -f2)"; \
+    test "$BUN_VERSION" = "$PIN_BUN"; \
+    HAVE="$(bun --version)"; \
+    test "$HAVE" = "$PIN_BUN"
+
+WORKDIR /app
+
+COPY package.json bun.lock /app/
+COPY spaces/console_tenant/impl/web_console/package.json /app/spaces/console_tenant/impl/web_console/
+COPY spaces/console_admin/impl/admin_console/package.json /app/spaces/console_admin/impl/admin_console/
+COPY impl/substrate/pkg_js/package.json /app/impl/substrate/pkg_js/
+
+RUN --mount=type=cache,target=/root/.bun/install/cache \
+    bun install --frozen-lockfile --verbose
+
+COPY impl/substrate/pkg_js /app/impl/substrate/pkg_js
+COPY spaces/console_tenant/impl/web_console /app/spaces/console_tenant/impl/web_console
+COPY spaces/console_tenant/impl/web_console/public /app/spaces/console_tenant/impl/web_console/public
+COPY spaces/console_tenant/impl/console_i18n /app/spaces/console_tenant/impl/console_i18n
+
+# Fail build if Vite public chrome assets are missing (visual parity gate).
+RUN test -f /app/spaces/console_tenant/impl/web_console/public/assets/images/favicon.png \
+ && test -f /app/spaces/console_tenant/impl/web_console/public/assets/images/fastapi-logo.svg \
+ && test -f /app/spaces/console_tenant/impl/web_console/public/assets/images/fastapi-logo-light.svg \
+ && test -f /app/spaces/console_tenant/impl/web_console/public/assets/images/fastapi-icon.svg \
+ && test -f /app/spaces/console_tenant/impl/web_console/public/assets/images/fastapi-icon-light.svg
+
+# Same-origin Full Stack (baseline deploy VITE_API_URL=""); Vite host-dev keeps .env.
+ARG VITE_API_URL=
+ENV VITE_API_URL=${VITE_API_URL}
+
+WORKDIR /app/spaces/console_tenant/impl/web_console
+RUN bun run build
+
+COPY spaces/console_admin/impl/admin_console /app/spaces/console_admin/impl/admin_console
+COPY spaces/console_admin/impl/admin_i18n /app/spaces/console_admin/impl/admin_i18n
+WORKDIR /app/spaces/console_admin/impl/admin_console
+RUN bun run build
+
+
+ARG UV_VERSION=0.9.26
+FROM ghcr.io/astral-sh/uv:${UV_VERSION} AS uv-bin
+
+FROM python:3.12-slim
+
+ARG UV_VERSION=0.9.26
+
+ENV PYTHONUNBUFFERED=1
+ENV UV_COMPILE_BYTECODE=1
+ENV UV_LINK_MODE=copy
+ENV UV_HTTP_TIMEOUT=120
+ENV PATH="/app/.venv/bin:$PATH"
+
+COPY impl/substrate/host_toolchain/tool_pins.env /tmp/tool_pins.env
+COPY --from=uv-bin /uv /uvx /bin/
+
+RUN set -e; \
+    PIN_UV="$(grep '^UV_VERSION=' /tmp/tool_pins.env | cut -d= -f2)"; \
+    HAVE="$(uv --version | awk '{print $2}')"; \
+    test "$HAVE" = "$PIN_UV"; \
+    test "$HAVE" = "$UV_VERSION"
+
+WORKDIR /app
+
+COPY uv.lock pyproject.toml /app/
+COPY impl/substrate/pkg_python/pyproject.toml /app/impl/substrate/pkg_python/
+
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --frozen --no-dev
+
+COPY scripts /app/scripts
+COPY alembic.ini /app/alembic.ini
+COPY impl /app/impl
+COPY spaces /app/spaces
+COPY --from=console-build /app/spaces/console_tenant/impl/web_console/dist /app/spaces/console_tenant/impl/web_console/dist
+COPY --from=console-build /app/spaces/console_admin/impl/admin_console/dist /app/spaces/console_admin/impl/admin_console/dist
+
+RUN chmod +x /app/scripts/prestart.sh /app/scripts/serve.sh /app/scripts/bootstrap_tools.sh /app/scripts/bun /app/scripts/uv
+
+EXPOSE 8000
+
+CMD ["uv", "run", "uvicorn", "--factory", "--app-dir", "impl/substrate/compose_runtime/substrate_asgi_factory", "substrate_asgi_factory:create_app", "--host", "0.0.0.0", "--port", "8000"]

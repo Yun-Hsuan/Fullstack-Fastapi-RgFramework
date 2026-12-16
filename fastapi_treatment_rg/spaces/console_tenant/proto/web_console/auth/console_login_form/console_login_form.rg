@@ -1,0 +1,93 @@
+[identity]
+schema_type = "RG"
+state = "DRAFT"
+law_rank = 0
+target_node = "console_login_form.tsx"
+role = "ADAPTER"
+site_id = "console_login_form"
+human_audit = "PENDING"
+
+[identity.cka_binding]
+domain = "console"
+aggregate = "login"
+action = "form"
+
+[[allowed_imports]]
+target = "react"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "React form UI."
+
+[[allowed_imports]]
+target = "react-hook-form"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Form state."
+
+[[allowed_imports]]
+target = "@hookform/resolvers/zod"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Zod resolver."
+
+[[allowed_imports]]
+target = "zod"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Login schema."
+
+[[allowed_imports]]
+target = "@tanstack/react-router"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Link to recover and signup."
+
+[[allowed_imports]]
+target = "spaces/console_tenant/impl/web_console/api_client/console_auth_token/console_auth_token.ts"
+source_kind = "SAME_PLANE_PORT"
+bond_id = "port_console_login_to_auth_token"
+reason = "Call loginAccessToken."
+
+[[allowed_imports]]
+target = "spaces/console_tenant/impl/web_console/design/console_auth_layout/console_auth_layout.tsx"
+source_kind = "SAME_PLANE_PORT"
+bond_id = "port_console_login_to_auth_layout"
+reason = "AuthLayout chrome."
+
+[[allowed_imports]]
+target = "spaces/console_tenant/impl/web_console/design/console_i18n_resolve/console_i18n_resolve.ts"
+source_kind = "SAME_PLANE_PORT"
+bond_id = "port_console_login_to_i18n_resolve"
+reason = "t() for login copy."
+
+[[allowed_imports]]
+target = "spaces/console_tenant/impl/console_i18n/locales"
+source_kind = "SSOT_TYPE_REF"
+bond_id = "bind_web_console_to_console_i18n"
+reason = "Locale catalogs via resolve site; binding authorized."
+
+[[interfaces]]
+symbol = "LoginForm"
+inputs = ["baseUrl?: string", "onLoggedIn?: () => void"]
+outputs = ["JSX.Element"]
+intent = "AuthLayout login form with Forgot and Sign up links."
+requires = []
+ensures = []
+invariant = []
+
+[algorithm]
+strategy = "FORM_SUBMIT_HANDLER"
+time_complexity = "O(1)"
+space_complexity = "O(1)"
+
+[memory_and_effects]
+memory_policy = "BOUNDED_DYNAMIC"
+ownership_model = "VALUE_COPY"
+global_state = "FORBIDDEN"
+mutation = "LOCAL_EPHEMERAL"
+ambient_io = "NETWORK"
+banned_ast = ["SHARED_MUTABLE_GLOBAL"]
+
+[failure_mode]
+mode = "RETURN_STATUS"
+error_domain = "LoginFormStatus"

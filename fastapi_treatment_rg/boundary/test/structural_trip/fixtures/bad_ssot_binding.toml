@@ -1,0 +1,6 @@
+fixture_id = "bad_ssot_binding"
+illegal_shape = "ssot_binding_target_not_ssot_plane"
+binding_id = "bind_fake_ssot"
+from_plane = "@P_authn_core"
+to_ssot_plane = "@P_not_a_real_ssot"
+plane_class_of_target = "DOMAIN"

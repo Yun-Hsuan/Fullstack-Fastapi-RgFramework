@@ -1,0 +1,5 @@
+fixture_id = "bad_substrate_entangle"
+illegal_shape = "substrate_loads_domain_impl_without_connector_bond"
+from_path = "impl/substrate/compose_runtime/fake_asgi.py"
+loaded_domain_impl = "spaces/edge_public/impl/http_edge/x.py"
+bond_id = "NONE"

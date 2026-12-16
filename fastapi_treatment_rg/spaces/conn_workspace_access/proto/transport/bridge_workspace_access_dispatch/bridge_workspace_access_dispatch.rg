@@ -1,0 +1,45 @@
+[identity]
+schema_type = "RG"
+state = "DRAFT"
+law_rank = 0
+target_node = "bridge_workspace_access_dispatch.py"
+role = "ADAPTER"
+site_id = "bridge_workspace_access_dispatch"
+human_audit = "PENDING"
+
+[identity.cka_binding]
+domain = "bridge"
+aggregate = "workspace_access"
+action = "dispatch"
+
+[[allowed_imports]]
+target = "spaces/conn_workspace_access/impl/transport/bridge_workspace_access_dispatch/bridge_workspace_access_dispatch.py"
+source_kind = "LOCAL_SITE"
+bond_id = "NONE"
+reason = "Connector forwarder local module."
+
+[[interfaces]]
+symbol = "dispatch"
+inputs = ["payload: dict"]
+outputs = ["dict"]
+intent = "Envelope routing_key only; fail-loud unknown keys; no Domain business branches."
+requires = []
+ensures = []
+invariant = []
+
+[algorithm]
+strategy = "KEYED_LOOKUP"
+time_complexity = "O(1)"
+space_complexity = "O(1)"
+
+[memory_and_effects]
+memory_policy = "NONE"
+ownership_model = "VALUE_COPY"
+global_state = "FORBIDDEN"
+mutation = "LOCAL_EPHEMERAL"
+ambient_io = "NONE"
+banned_ast = []
+
+[failure_mode]
+mode = "RETURN_STATUS"
+error_domain = "TransportStatus"

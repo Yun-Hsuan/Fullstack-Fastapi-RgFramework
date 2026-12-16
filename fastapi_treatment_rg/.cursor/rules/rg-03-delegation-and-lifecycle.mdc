@@ -121,4 +121,4 @@ Load the matching Part 3 paradigm skill under `.cursor/skills/` on demand before
 - `docs/rfc/v1.8/aise_rfc_1.8.md`
 - `docs/rfc/v1.8/aise_rfc_1.8_journey_excerpts.md`
 - `docs/rfc/v1.8/rules/`
-- `docs/rfc/v1.9/checker_internal_spec.md`
+- `docs/rfc/v2.0/checker_internal_spec.md`

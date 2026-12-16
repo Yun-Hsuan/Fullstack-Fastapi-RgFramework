@@ -1,0 +1,6 @@
+fixture_id = "bad_trg_path"
+illegal_shape = "trg_target_file_with_dotdot_or_missing"
+caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_static_admin/edge_static_admin.py"
+caller_line = 36
+callee_symbol = "dispatch"
+target_file = "spaces/conn_edge_public_console_admin/impl/transport/../bridge_missing/bridge_missing.py"

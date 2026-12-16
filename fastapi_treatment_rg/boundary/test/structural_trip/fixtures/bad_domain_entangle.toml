@@ -1,0 +1,7 @@
+fixture_id = "bad_domain_entangle"
+illegal_shape = "domain_space_impl_imports_other_domain_without_connector"
+from_space = "identity"
+from_impl = "spaces/identity/impl/authn_core/identity_credential_persist/identity_credential_persist.py"
+to_space = "directory"
+to_impl = "spaces/directory/impl/principal_dir/directory_principal_persist/directory_principal_persist.py"
+bond_present = false

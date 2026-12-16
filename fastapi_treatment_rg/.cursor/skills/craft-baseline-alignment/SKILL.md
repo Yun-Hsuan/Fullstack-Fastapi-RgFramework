@@ -1,54 +1,59 @@
 ---
 name: craft-baseline-alignment
-description: "Project skill for baseline semantic parity, row-major layout, the optimization floor, and daylight verification. Load together with craft-seam-heuristics when drafting or revising a Cursor plan. Load again during implementation when the step meets an operator, indexing or permutation, contraction, symmetry or fermion algebra, solver, physics operator, backend kernel, row-major stride or view, or a parity test. Same rank as seam: seam governs form; this skill governs observable semantics, layout, performance floor, and verification. SITE, PORT, ADAPTER, CKA naming, dispatch seams, and Arena provisioning stay free to decompose. A contract-only census that does not touch those surfaces does not load it. Yields to the RFC 1.9 constitution. JIT alias: align."
+description: "Project skill for FastAPI baseline observable semantic parity, request-path optimization floor, and daylight verification. Load together with craft-seam-heuristics when drafting or revising a Cursor plan. Load again during implementation when the step meets an HTTP/API route, auth gate, CRUD use-case, email side-effect, persistence adapter, or a Cross-Port parity test against fastapi_baseline_snapshot. Same rank as seam: seam governs form; this skill governs observable semantics, performance floor, and verification. SITE, PORT, ADAPTER, CKA naming, and dispatch seams stay free to decompose. A contract-only census that does not claim baseline parity does not load it. Yields to the RFC 2.0 constitution. JIT alias: align."
 ---
 
 # Craft baseline alignment
 
-Scope: project skill for this repository. It is not an always-on rule.
+Scope: project skill for this FastAPI treatment repository. It is not an always-on rule.
 
 Modality: advisory project skill. This skill emits 0 FATAL_ERR. It does not add a site role, an edge_kind, or a contract key.
 
 ## When this skill is open
 
-Same rank as `craft-seam-heuristics`. Neither outranks the other. Seam governs form. This skill governs observable semantics, row-major layout, the optimization floor, and daylight verification. RFC 1.9 wins if either conflicts with the constitution.
+Same rank as `craft-seam-heuristics`. Neither outranks the other. Seam governs form. This skill governs observable baseline semantics, the request-path optimization floor, and daylight verification. RFC 2.0 wins if either conflicts with the constitution.
 
 ```text
 Plan / planning harness
-  Load together with seam when drafting or revising a Cursor plan.
+  Load together with seam when drafting or revising a Cursor plan
+  that claims baseline parity or strangler observable behavior.
 
 impl/ or test/ encounter
-  Load when the step meets an operator, indexing or permutation,
-  contraction, symmetry or fermion algebra, solver, physics operator,
-  backend kernel, row-major stride or view, or a parity test.
+  Load when the step meets an HTTP/API route, auth/JWT gate,
+  CRUD use-case, email side-effect, persistence adapter, or a
+  Cross-Port parity test against fastapi_baseline_snapshot.
 
-Contract-only census that does not touch those surfaces
+Contract-only census that does not claim baseline parity
   Do not load this skill.
 ```
+
+Baseline oracle root (read-only): `../fastapi_baseline_snapshot/`.
 
 JIT alias: `align`. A todo tagged `[JIT: align]` or `[JIT: seam + align]` reads this file before acting.
 
 ## Form versus computation
 
-`SITE` / `PORT` / `ADAPTER`, CKA naming, dispatch seams, and Arena provisioning stay free to decompose. The computational mandate applies to operators, symbols, and functions.
+`SITE` / `PORT` / `ADAPTER`, CKA naming, and dispatch seams stay free to decompose. The computational mandate applies to route handlers, use-case functions, auth checks, and persistence adapters that realize baseline-observable behavior.
 
 ## 0. Channeling principle (decouple form, match semantics, optimize mechanics)
 
-This Strangler Fig refactoring separates structural architecture from computational substance:
+This Strangler Fig refactoring separates structural architecture from product substance:
 
-- **Architectural freedom.** Module decomposition (`SITE` / `PORT` / `ADAPTER`), CKA naming, dispatch seams, and memory provisioning (`Arena`, workspace pooling, `@P_ssot` handles) follow the new architecture freely.
-- **Computational mandate.** Across every operator, symbol, and function in the codebase (tensor indexing/permutation, contractions, block/symmetry/fermion algebra, solvers, physics operators, and backend kernels), achieve exact baseline functional equivalence while matching or surpassing baseline execution efficiency.
+- **Architectural freedom.** Module decomposition (`SITE` / `PORT` / `ADAPTER`), CKA naming, dispatch seams, and connector envelopes follow the new RFC 2.0 layout freely.
+- **Computational mandate.** Across every route, use-case, and adapter that claims baseline parity, achieve exact observable equivalence with `fastapi_baseline_snapshot` while matching or beating baseline request-path efficiency (no needless extra queries or round-trips as the default shape).
 
-## 1. Row-major memory reality and how we compute
+## 1. Observable semantics and the optimization floor
 
-1. **Row-major storage invariant.** Data buffers are read and interpreted in logical row-major order. Every stride calculation, axis mapping, in-place view, and external kernel interface must operate accurately on row-major memory without introducing hidden transpose copies or unnecessary allocations.
-2. **Baseline semantics and optimization floor.** Baseline functions encode deliberate domain definitions and performance engineering. Before implementing any function, inspect the baseline counterpart to understand what it computes and why its execution path is fast:
-   - **Exact observable semantics.** Preserve every operator's mathematical definition, physical constants/normalizations, sign/phase/triangle conventions, and full parameter effects across all active dtypes.
-   - **Active optimization mindset.** Treat baseline's zero-copy views, memory-access efficiency, and kernel/algorithm choices as the minimum performance floor. Think critically about how to preserve, or further optimize, those mechanics within the new `Arena` and decoupled seams, rather than regressing to naive host loops or convenience wrappers.
+1. **Oracle surfaces.** Before implementing a parity-claimed function, read the baseline counterpart under `../fastapi_baseline_snapshot/` (routes, deps, security, crud, models, utils). Preserve:
+   - HTTP method, path, status codes, and error `detail` strings that callers rely on
+   - Response body shapes (public DTOs)
+   - Auth gates (`is_superuser`, ownership / `owner_id`, active-user checks)
+   - Side effects that baseline exposes (e.g. password-recovery email when the user exists; anti-enumeration response text)
+2. **Active optimization mindset.** Treat baseline's dependency injection and query pattern as the minimum floor. Prefer clear seams over convenience wrappers that add N+1 queries or duplicate auth work. Do not invent JWT refresh or other non-baseline routes.
 
 ## 2. Self-driven equivalence proof and daylight transparency
 
-Verification is engineering proof of equivalence and optimization, not a gate to game:
+Verification is engineering proof of equivalence, not a gate to game:
 
-- **Prove parity autonomously (Cross-Port).** Use `Cross-Port` tests and baseline fixtures/oracles to actively demonstrate that the optimized implementation produces the exact same results as baseline. Think for yourself what inputs (asymmetric, non-diagonal, complex, multi-stride) are required to genuinely stress row-major layout, signs, phases, and edge cases.
-- **Daylight over concealment.** Surface trade-offs, unsolved edge cases, or phased `.rg` scope gaps openly in contracts and test notes. An honest documented gap is lawful progress; masking discrepancies behind weak or self-canceling tests hides defects that need daylight.
+- **Prove parity autonomously (Cross-Port).** Use site-local and connector-facing tests with baseline fixtures/oracles to show the same statuses, bodies, and auth outcomes. Stress inactive users, wrong passwords, missing emails, superuser-only paths, and owner filters where those routes apply.
+- **Daylight over concealment.** Surface phased gaps (stub email backend, in-memory store before SQL) openly in `.rg` intent, test notes, or refactoring docs. An honest documented gap is lawful progress; masking drift behind weak self-canceling tests is not.

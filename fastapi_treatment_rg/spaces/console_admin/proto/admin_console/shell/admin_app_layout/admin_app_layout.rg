@@ -1,0 +1,64 @@
+[identity]
+schema_type = "RG"
+state = "DRAFT"
+law_rank = 0
+target_node = "admin_app_layout.tsx"
+role = "ADAPTER"
+site_id = "admin_app_layout"
+human_audit = "PENDING"
+
+[identity.cka_binding]
+domain = "admin"
+aggregate = "app"
+action = "layout"
+
+[[allowed_imports]]
+target = "react"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "React."
+
+[[allowed_imports]]
+target = "@tanstack/react-router"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Outlet."
+
+[[allowed_imports]]
+target = "spaces/console_admin/impl/admin_console/shell/admin_app_sidebar/admin_app_sidebar.tsx"
+source_kind = "SAME_PLANE_PORT"
+bond_id = "port_admin_layout_to_sidebar"
+reason = "Layout embeds sidebar."
+
+[[allowed_imports]]
+target = "spaces/console_admin/impl/admin_console/design/admin_design_kit/admin_design_kit.tsx"
+source_kind = "SAME_PLANE_PORT"
+bond_id = "port_admin_layout_to_design_kit"
+reason = "Layout chrome primitives."
+
+
+[[interfaces]]
+symbol = "AdminAppLayout"
+inputs = []
+outputs = ["JSX.Element"]
+intent = "Layout chrome."
+requires = []
+ensures = []
+invariant = []
+
+[algorithm]
+strategy = "KEYED_LOOKUP"
+time_complexity = "O(n)"
+space_complexity = "O(n)"
+
+[memory_and_effects]
+memory_policy = "BOUNDED_DYNAMIC"
+ownership_model = "VALUE_COPY"
+global_state = "FORBIDDEN"
+mutation = "LOCAL_EPHEMERAL"
+ambient_io = "NONE"
+banned_ast = ["SHARED_MUTABLE_GLOBAL"]
+
+[failure_mode]
+mode = "THROW_EXCEPTION"
+error_domain = "AdminUiError"

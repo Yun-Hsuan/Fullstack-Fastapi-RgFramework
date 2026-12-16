@@ -1,0 +1,5 @@
+fixture_id = "bad_envelope_vocab"
+illegal_shape = "connector_dispatch_return_includes_non_vocab_key"
+module = "spaces/conn_edge_public_console_admin/impl/transport/bridge_edge_public_console_admin_dispatch/bridge_edge_public_console_admin_dispatch.py"
+dispatch_return_keys = ["status", "dist_rel"]
+forbidden_key = "dist_rel"

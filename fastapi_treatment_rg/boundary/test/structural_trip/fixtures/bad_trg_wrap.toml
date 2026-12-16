@@ -1,0 +1,10 @@
+fixture_id = "bad_trg_wrap"
+illegal_shape = "callee_symbol_off_caller_line_by_1_or_2"
+# Synthetic source lines (1-indexed). callee_symbol "dispatch" is on line 3; caller_line points at 1.
+source_lines = [
+  "    mod = _load(...)",
+  "    # spacer",
+  "    return mod.dispatch(envelope)",
+]
+caller_line = 1
+callee_symbol = "dispatch"

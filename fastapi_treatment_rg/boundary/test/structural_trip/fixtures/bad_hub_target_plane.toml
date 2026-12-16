@@ -1,0 +1,6 @@
+fixture_id = "bad_hub_target_plane"
+illegal_shape = "hub_target_plane_absent_from_space_planes"
+hub_id = "hub_root_serve"
+root_path = "scripts/serve.sh"
+target_plane = "@P_http_edge"
+planes_on_root = ["@P_substrate"]

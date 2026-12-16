@@ -1,6 +1,6 @@
 ---
 name: craft-seam-heuristics
-description: "Advisory prior (0 FATAL_ERR) for seams, binding time, and control-flow shape. Load when drafting a Cursor plan that decomposes implementation structure (seams, binding time, variation axes, dispatch hubs), and again when writing or revising impl/ control flow, vendor slots, routers, or fallbacks. Planning also reads craft-baseline-alignment at the same rank. During planning apply the four structural axioms; treat the two style heuristics as bans on invented defaults and on unnamed branch ladders for a hub. During implementation follow seams already recorded in the plan and apply the style heuristics. Do not load for a contract-only census of .prg, .rg, or .trg. Yields to the RFC 1.9 constitution, an explicit architect override, a decision already written in the plan, and trivial local clarity. Seam freedom does not rewrite observable semantics or drop the baseline performance floor. A craft seam is an implementation slot, not a PORT, a Connector Plane, or a new site role. JIT alias: seam."
+description: "Advisory prior (0 FATAL_ERR) for seams, binding time, and control-flow shape. Load when drafting a Cursor plan that decomposes implementation structure (seams, binding time, variation axes, dispatch hubs), and again when writing or revising impl/ control flow, vendor slots, routers, or fallbacks. Planning also reads craft-baseline-alignment at the same rank. During planning apply the four structural axioms; treat the two style heuristics as bans on invented defaults and on unnamed branch ladders for a hub. During implementation follow seams already recorded in the plan and apply the style heuristics. Do not load for a contract-only census of .prg, .rg, or .trg. Yields to the RFC 2.0 constitution, an explicit architect override, a decision already written in the plan, and trivial local clarity. Seam freedom does not rewrite observable semantics or drop the baseline performance floor. A craft seam is an implementation slot, not a PORT, a Connector Plane, or a new site role. JIT alias: seam."
 ---
 
 # Craft seam heuristics
@@ -37,7 +37,7 @@ The harness here is the Cursor planning turn. It is not a `test/e2e` harness.
 
 Apply the prior only after the earlier items are silent:
 
-1. RFC 1.9 constitution (`rg-01`, `rg-02`, `rg-03`) and authorized contracts.
+1. RFC 2.0 constitution (`rg-01`, `rg-02`, `rg-03`) and authorized contracts.
 2. An explicit architect override.
 3. A decision already written in the plan.
 4. Trivial local clarity.
@@ -45,9 +45,9 @@ Apply the prior only after the earlier items are silent:
 
 ## Same rank as baseline alignment
 
-`craft-baseline-alignment` is the same rank as this skill. Neither outranks the other. This skill governs form: decomposition, seams, binding time, and control-flow shape. Baseline alignment governs observable semantics, row-major layout, the optimization floor, and daylight verification.
+`craft-baseline-alignment` is the same rank as this skill. Neither outranks the other. This skill governs form: decomposition, seams, binding time, and control-flow shape. Baseline alignment governs observable API/auth/CRUD semantics, the request-path optimization floor, and daylight verification against `fastapi_baseline_snapshot`.
 
-Seam freedom still allows `SITE` / `PORT` / `ADAPTER`, CKA naming, dispatch seams, and Arena provisioning to decompose. That freedom does not rewrite observable semantics or drop the baseline performance floor.
+Seam freedom still allows `SITE` / `PORT` / `ADAPTER`, CKA naming, and dispatch seams to decompose. That freedom does not rewrite observable baseline semantics or drop the baseline request-path floor.
 
 ## Noun binding
 

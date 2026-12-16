@@ -1,0 +1,16 @@
+{
+  "name": "treatment-pkg-js",
+  "private": true,
+  "version": "0.3.6",
+  "description": "Substrate JS packaging meta package; console app lives under @S_console_tenant",
+  "scripts": {
+    "noop": "echo treatment-pkg-js"
+  },
+  "exports": {
+    "./ui_theme": "./ui_theme/index.ts"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

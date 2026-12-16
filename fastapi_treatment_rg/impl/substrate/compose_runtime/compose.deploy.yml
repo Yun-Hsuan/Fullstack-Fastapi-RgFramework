@@ -1,0 +1,50 @@
+# Fat deploy overlay (included by root compose.deploy.yml). No mailpit/playwright.
+services:
+  proxy:
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    command:
+      - --providers.docker
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.http.address=:80
+      - --entrypoints.https.address=:443
+      - --entrypoints.http.http.redirections.entrypoint.to=https
+      - --entrypoints.http.http.redirections.entrypoint.scheme=https
+      - --certificatesresolvers.le.acme.storage=/certificates/acme.json
+      - --certificatesresolvers.le.acme.tlschallenge=true
+      - --accesslog
+      - --log
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik-certificates:/certificates
+
+  db:
+    restart: always
+
+  adminer:
+    restart: always
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.adminer-https.rule=Host(`adminer.${DOMAIN:?Variable not set}`)
+      - traefik.http.routers.adminer-https.entrypoints=https
+      - traefik.http.routers.adminer-https.tls=true
+      - traefik.http.routers.adminer-https.tls.certresolver=le
+      - traefik.http.services.adminer.loadbalancer.server.port=8080
+
+  backend:
+    restart: always
+    environment:
+      FASTAPI_ENV: production
+      FRONTEND_HOST: https://${DOMAIN:?Variable not set}
+    labels:
+      - traefik.enable=true
+      - traefik.http.services.backend.loadbalancer.server.port=8000
+      - traefik.http.routers.backend-https.rule=Host(`${DOMAIN:?Variable not set}`)
+      - traefik.http.routers.backend-https.entrypoints=https
+      - traefik.http.routers.backend-https.tls=true
+      - traefik.http.routers.backend-https.tls.certresolver=le
+
+volumes:
+  traefik-certificates:

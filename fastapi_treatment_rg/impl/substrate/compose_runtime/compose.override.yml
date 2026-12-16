@@ -1,0 +1,98 @@
+# Fat local overlay (included by root compose.override.yml).
+services:
+  proxy:
+    ports:
+      - "80:80"
+      - "8090:8080"
+    command:
+      - --providers.docker
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.http.address=:80
+      - --accesslog
+      - --log
+      - --log.level=DEBUG
+      - --api
+      - --api.insecure=true
+
+  db:
+    ports:
+      - "5432:5432"
+
+  adminer:
+    ports:
+      - "8080:8080"
+
+  backend:
+    ports:
+      - "8000:8000"
+    environment:
+      FASTAPI_ENV: development
+      # Full Stack hard gate: recovery links must open baked SPA on :8000 (not host Vite).
+      FRONTEND_HOST: http://localhost:8000
+      CONSOLE_SPA_REQUIRED: "1"
+      ADMIN_SPA_REQUIRED: "1"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      EMAILS_FROM_EMAIL: ${EMAILS_FROM_EMAIL:-noreply@example.com}
+    command:
+      - uv
+      - run
+      - uvicorn
+      - --factory
+      - --app-dir
+      - impl/substrate/compose_runtime/substrate_asgi_factory
+      - substrate_asgi_factory:create_app
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8000"
+    develop:
+      watch:
+        # Paths relative to this file under impl/substrate/compose_runtime/
+        - path: ../../../spaces
+          action: sync
+          target: /app/spaces
+        - path: ../../../impl
+          action: sync
+          target: /app/impl
+          ignore:
+            - "**/__pycache__"
+            - "**/.venv"
+        - path: ../../../scripts
+          action: sync
+          target: /app/scripts
+        - path: ../../../impl/substrate/pkg_python/pyproject.toml
+          action: rebuild
+        - path: ../../../spaces/console_tenant/impl/web_console
+          action: rebuild
+          ignore:
+            - "**/node_modules"
+            - "**/dist"
+
+  mailpit:
+    image: axllent/mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+
+  playwright:
+    build:
+      context: ../../..
+      dockerfile: impl/substrate/compose_runtime/Dockerfile.playwright
+    ipc: host
+    depends_on:
+      - backend
+      - mailpit
+    environment:
+      - FIRST_SUPERUSER=${FIRST_SUPERUSER:?Variable not set}
+      - FIRST_SUPERUSER_PASSWORD=${FIRST_SUPERUSER_PASSWORD:?Variable not set}
+      - PLAYWRIGHT_BASE_URL=http://backend:8000
+      - VITE_API_URL=http://backend:8000
+      - MAILPIT_HOST=http://mailpit:8025
+      - PLAYWRIGHT_HTML_HOST=0.0.0.0
+      - CI=${CI:-}
+    volumes:
+      - ../../../boundary/impl/playwright/blob-report:/app/boundary/impl/playwright/blob-report
+      - ../../../boundary/impl/playwright/test-results:/app/boundary/impl/playwright/test-results
+    ports:
+      - "9323:9323"

@@ -1,4 +1,4 @@
-# RFC 1.9 Internal Checker, Repair & Tier-0 Enforcement Specification
+# RFC 2.0 Internal Checker, Repair & Tier-0 Enforcement Specification
 
 **Access Class:** `TIER_0_HUMAN`, `A_checker`, and `A_repair` runtime harnesses ONLY.
 **Epistemic Isolation:** **DO NOT LOAD** into `A_draft` context windows, always-on rules, or on-demand paradigm skills. `A_draft` MUST observe only the three-value state alphabet `{DRAFT, FRACTURE_VERIFY, AUTHORIZED}` and opaque post-freeze independent audit (zero knowledge of `A_checker` / `A_repair` internals or purge sentinels).
@@ -8,13 +8,13 @@
 ## 1. Purge Sentinel (State Epistemic Isolation Enforcement)
 
 - **Purge sentinel**: a non-draft token outside `{DRAFT, FRACTURE_VERIFY, AUTHORIZED}` stamped by `TIER_0_HUMAN` on a forged or compromised `.prg` / `.rg` for `A_checker`-only matching.
-- **Checker `valid_read` hook**: while agent-facing `valid_read` (`aise_rfc_1.9.md` Sec. 3.0.0) exposes only `{DRAFT, FRACTURE_VERIFY, AUTHORIZED}`, `A_checker`'s internal `valid_read` parser ALSO accepts the active purge sentinel so forged contracts are intercepted deterministically rather than discarded as parse noise.
+- **Checker `valid_read` hook**: while agent-facing `valid_read` (`aise_rfc_2.0.md` Sec. 3.0.0) exposes only `{DRAFT, FRACTURE_VERIFY, AUTHORIZED}`, `A_checker`'s internal `valid_read` parser ALSO accepts the active purge sentinel so forged contracts are intercepted deterministically rather than discarded as parse noise.
 - **Action on match**: when `A_checker` matches the active purge sentinel on any `.prg` or `.rg`, it executes **Purge** immediately and **MUST NOT** dispatch `A_repair`.
 - **Carrier & rotation**: the active sentinel string and storage carrier remain `TIER_0_HUMAN` / `A_checker` operational scope and MUST NEVER appear in any file readable by `A_draft` or `A_repair`.
 
 ## 2. Same-Node `law_rank` Adjudication Algorithm
 
-Cross-node precedence (`SPACE > PLANE > SITE`), Non-Derogation (`ERR_SUPREME_INVARIANT_DEROGATION`), and Tier-0 amendment sovereignty (`ERR_RBAC_PRIVILEGE_ESCALATION`) are defined in `aise_rfc_1.9.md` Sec. 1.1.0. When `A_checker` resolves two normative instruments mounted on the **same** node (`SPACE`, `PLANE`, or `SITE`), it executes:
+Cross-node precedence (`SPACE > PLANE > SITE`), Non-Derogation (`ERR_SUPREME_INVARIANT_DEROGATION`), and Tier-0 amendment sovereignty (`ERR_RBAC_PRIVILEGE_ESCALATION`) are defined in `aise_rfc_2.0.md` Sec. 1.1.0. When `A_checker` resolves two normative instruments mounted on the **same** node (`SPACE`, `PLANE`, or `SITE`), it executes:
 
 ```text
 SAME_NODE_COMPARE(inst_A, inst_B):
@@ -28,7 +28,7 @@ SAME_NODE_COMPARE(inst_A, inst_B):
          => FATAL_ERR: ERR_LAW_RANK_TIE  (halt and escalate to TIER_0_HUMAN)
 ```
 
-- Additionally, on any `SITE` pair, `.trg` `header.law_rank` MUST NOT exceed paired `.rg` `identity.law_rank` (`.trg` cannot outrank `.rg` surface semantics; `aise_rfc_1.9.md` Sec. 3.3.0).
+- Additionally, on any `SITE` pair, `.trg` `header.law_rank` MUST NOT exceed paired `.rg` `identity.law_rank` (`.trg` cannot outrank `.rg` surface semantics; `aise_rfc_2.0.md` Sec. 3.3.0).
 
 ## 3. Effective Authorization Double-Key Gate (Fail-Closed)
 
@@ -43,7 +43,7 @@ SAME_NODE_COMPARE(inst_A, inst_B):
 
 ## 4. `A_checker` & `A_repair` RBAC & Enforcement Workflow
 
-Relocated out of `aise_rfc_1.9.md` (`Sec. 1.1.6`, `Sec. 1.1.7`, `Sec. 1.1.8`, `Sec. 1.2.5`, `Sec. 2.3`, `Sec. 3.0.1`, `Sec. 3.3.0`) to preserve full Actor Epistemic Isolation:
+Relocated out of `aise_rfc_2.0.md` (`Sec. 1.1.6`, `Sec. 1.1.7`, `Sec. 1.1.8`, `Sec. 1.2.5`, `Sec. 2.3`, `Sec. 3.0.1`, `Sec. 3.3.0`) to preserve full Actor Epistemic Isolation:
 
 ```text
 INTERNAL RBAC:

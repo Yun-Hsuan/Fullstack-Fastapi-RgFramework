@@ -1,6 +1,6 @@
 ---
 name: rg-rg-paradigm
-description: "RFC 1.9 Chapter 3.2 .rg paradigm skill. Load when minting, editing, or auditing any site or fractured micro-contract .rg file, algorithm/memory/failure budgets, human_audit tokens, or SSOT inert site contracts."
+description: "RFC 2.0 Chapter 3.2 .rg paradigm skill. Load when minting, editing, or auditing any site or fractured micro-contract .rg file, algorithm/memory/failure budgets, human_audit tokens, or SSOT inert site contracts."
 ---
 
 ## Chapter 3.2 `.rg` paradigm

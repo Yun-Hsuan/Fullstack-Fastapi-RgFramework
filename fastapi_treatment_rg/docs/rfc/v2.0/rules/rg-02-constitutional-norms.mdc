@@ -1,13 +1,13 @@
 ---
-description: "RFC 1.9 Tier 2 Constitutional Norms (open-world planes, 3-mirror manifold, fracture, roles)"
+description: "RFC 2.0 Tier 2 Constitutional Norms (open-world planes, 3-mirror manifold, fracture, roles)"
 alwaysApply: true
-doc_id: rg_02_constitutional_norms_v1_9
+doc_id: rg_02_constitutional_norms_v2_0
 tier: TIER_2_CONSTITUTIONAL
 scope: GLOBAL
 mutability: SEALED
 authority: TIER_0_HUMAN
-state: DRAFT_RFC19_STAGED
-derives_from: docs/rfc/v1.9/aise_rfc_1.9.md#Chapter-1.2
+state: DRAFT_RFC20_STAGED
+derives_from: docs/rfc/v2.0/aise_rfc_2.0.md#Chapter-1.2
 ---
 
 ## Chapter 1.2. Tier 2 Constitutional Norms

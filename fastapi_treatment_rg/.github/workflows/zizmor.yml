@@ -1,0 +1,11 @@
+# DELEGATE_HUB trampoline for zizmor.yml
+# Real check recipes live under impl/substrate/ci_gate/
+name: zizmor
+on:
+  workflow_dispatch:
+jobs:
+  delegate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Substrate sink reminder
+        run: echo "Delegate to impl/substrate/ci_gate — fat recipes deferred"

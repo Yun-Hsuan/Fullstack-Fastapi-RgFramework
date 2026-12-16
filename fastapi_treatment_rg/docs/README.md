@@ -13,7 +13,7 @@ Documents are separated by kind. Each kind has its own subdirectory.
 | RFC | `rfc/v2.0/aise_rfc_2.0.md` | 2.0 | ENFORCED -- active registered baseline for this treatment |
 | Checker rows | `rfc/v2.0/checker_internal_spec.md` | 2.0 | SPEC (FATAL_ERR catalog) |
 | RFC | `rfc/v1.6/aise_rfc_1.6.md` | 1.6.2 | ARCHIVE -- superseded; not living law |
-| Refactoring | (none yet) | -- | To be added under `refactoring/` when the FastAPI strangler plan starts |
+| Refactoring | `refactoring/refactoring_plan_v1.md` | v1.2 | FREEZE + designer intent + Branch `@P_substrate` toolchain hubs (DRAFT) |
 
 ## Layout note
 

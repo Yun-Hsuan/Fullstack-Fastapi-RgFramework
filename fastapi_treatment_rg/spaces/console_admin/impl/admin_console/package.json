@@ -1,0 +1,42 @@
+{
+  "name": "console-admin-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.build.json --noEmit && vite build",
+    "test": "bun test ../../test/admin_console/shell/admin_shell_boot/admin_shell_boot.test.ts ../../test/admin_console/shell/admin_app_layout/admin_app_layout.test.ts ../../test/admin_console/shell/admin_app_sidebar/admin_app_sidebar.test.ts ../../test/admin_console/users/admin_users_panel/admin_users_panel.test.ts ../../test/admin_console/users/admin_user_actions/admin_user_actions.test.ts ../../test/admin_console/users/admin_user_create/admin_user_create.test.ts ../../test/admin_console/users/admin_user_edit/admin_user_edit.test.ts ../../test/admin_console/users/admin_user_delete/admin_user_delete.test.ts ../../test/admin_console/api_client/admin_auth_users/admin_auth_users.test.ts ../../test/admin_console/design/admin_i18n_resolve/admin_i18n_resolve.test.ts ../../test/admin_console/design/admin_design_kit/admin_design_kit.test.ts ../../test/admin_console/design/admin_theme_provider/admin_theme_provider.test.ts ../../test/admin_console/design/admin_appearance_menu/admin_appearance_menu.test.ts"
+  },
+  "dependencies": {
+    "treatment-pkg-js": "workspace:*",
+    "@hookform/resolvers": "^3.9.0",
+    "@tanstack/react-query": "^5.62.0",
+    "@tanstack/react-router": "^1.91.0",
+    "@tanstack/react-table": "^9.2.4",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-hook-form": "^7.54.0",
+    "zod": "^3.24.0",
+    "@radix-ui/react-slot": "^1.2.4",
+    "@radix-ui/react-dialog": "^1.1.23",
+    "@radix-ui/react-dropdown-menu": "^2.1.24",
+    "@radix-ui/react-label": "^2.1.8",
+    "@radix-ui/react-checkbox": "^1.1.4",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "sonner": "^2.0.7",
+    "tailwind-merge": "^3.7.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.6.0",
+    "vite": "^5.4.0",
+    "tw-animate-css": "^1.4.0"
+  }
+}

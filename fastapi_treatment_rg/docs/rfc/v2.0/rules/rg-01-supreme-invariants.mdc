@@ -1,13 +1,13 @@
 ---
-description: "RFC 1.9 Tier 1 Supreme Invariants, First-Principles Core, and canonical Terms"
+description: "RFC 2.0 Tier 1 Supreme Invariants, First-Principles Core, and canonical Terms"
 alwaysApply: true
-doc_id: rg_01_supreme_invariants_v1_9
+doc_id: rg_01_supreme_invariants_v2_0
 tier: TIER_1_SUPREME
 scope: GLOBAL
 mutability: SEALED
 authority: TIER_0_HUMAN
-state: DRAFT_RFC19_STAGED
-derives_from: docs/rfc/v1.9/aise_rfc_1.9.md#Terms-and-Chapter-1.1
+state: DRAFT_RFC20_STAGED
+derives_from: docs/rfc/v2.0/aise_rfc_2.0.md#Terms-and-Chapter-1.1
 ---
 
 ## Terms (canonical)

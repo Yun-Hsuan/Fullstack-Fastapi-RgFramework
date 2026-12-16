@@ -1,8 +1,8 @@
 # AISE Formal Architecture Contract Standard (RFC-01)
 
-**Version**: 1.9.0-DRAFT
+**Version**: 2.0.0-DRAFT
 **Target**: AISE Static Verification Engine, Governance Carriers, and Autonomous Agents
-**Status**: DRAFT (Not yet registered to `.cursor/rules/`; `docs/rfc/v1.8/aise_rfc_1.8.md` preserved untouched as historical comparison)
+**Status**: DRAFT (Registered under `fastapi_treatment_rg` `.cursor/rules/` and `.cursor/skills/`; historical archives under this treatment remain DO NOT LOAD)
 
 ---
 
@@ -664,7 +664,7 @@ Actor timing: Part 2
 - Contract files use TOML v1.0. Double-quoted strings. UTF-8.
 - Contract syntax is TOML tables/keys only: no host-language surface keywords and no `@...` attributes as contract syntax.
 - No-NULL for required keys; unused strings `"NONE"`; unused arrays `[]`.
-- `schema_version = "1.9"` in this tree.
+- `schema_version = "2.0"` in this tree.
 - `prg_kind` outside `{SPACE_PRG, PLANE_PRG}` => `ERR_SPACE_SITE_PRG_KIND_MISMATCH` (frozen token).
 - Normative examples use CS placeholders (`foo`, `bar`, `baz`, `@P_foo`) only. Product path nouns are forbidden here.
 
@@ -698,7 +698,7 @@ SPACE_PRG censuses Domain/SSOT/Substrate Planes (`[[planes]]`), 1-to-1 CONNECTOR
 
 `[identity]` required:
 
-- `schema_version = "1.9"`
+- `schema_version = "2.0"`
 - `schema_type = "PRG"`
 - `prg_kind = "SPACE_PRG"`
 - `law_rank` — non-negative integer; MUST be explicit (§1.1.0); greater wins on same mount
@@ -751,7 +751,7 @@ Abstract example (placeholders `foo` / `baz` / `shared` / `substrate` only; Leaf
 
 ```toml
 [identity]
-schema_version = "1.9"
+schema_version = "2.0"
 schema_type = "PRG"
 prg_kind = "SPACE_PRG"
 law_rank = 100
@@ -829,7 +829,7 @@ intent = "hard-acceptance companion of this SPACE"
 
 `[identity]` required:
 
-- `schema_version = "1.9"`
+- `schema_version = "2.0"`
 - `schema_type = "PRG"`
 - `prg_kind = "PLANE_PRG"`
 - `plane_class` — closed enum `"DOMAIN" | "CONNECTOR" | "SSOT"` (all three obey identical `PLANE_PRG` fractal governance)
@@ -872,7 +872,7 @@ Abstract nested example (same `plane_id` `@P_foo`; `bar/` = nested DDD subplane 
 
 ```toml
 [identity]
-schema_version = "1.9"
+schema_version = "2.0"
 schema_type = "PRG"
 prg_kind = "PLANE_PRG"
 plane_class = "DOMAIN"
@@ -1220,7 +1220,7 @@ Actor timing: Part 2
 
 `[header]`, all required:
 
-- `schema_version`: `"1.9"` (`.trg` schema; not app version; not `.rg` revision).
+- `schema_version`: `"2.0"` (`.trg` schema; not app version; not `.rg` revision).
 - `trg_id`: unique primary key for this file's life.
 - `rg_ref`: `repo_root_relative_path` of the paired `.rg`.
 - `site_id`: site stem under that region's `proto/<site>/`.
@@ -1250,7 +1250,7 @@ Example shape (non-normative):
 
 ```toml
 [header]
-schema_version = "1.9"
+schema_version = "2.0"
 trg_id = "trg_foo_bar_baz_001"
 rg_ref = "proto/foo/foo_bar_baz/foo_bar_baz.rg"
 site_id = "foo_bar_baz"

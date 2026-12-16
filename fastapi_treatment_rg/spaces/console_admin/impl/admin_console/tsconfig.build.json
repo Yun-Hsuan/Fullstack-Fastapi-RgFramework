@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "resolveJsonModule": true,
+    "types": ["vite/client"]
+  },
+  "include": [
+    "./vite-env.d.ts",
+    "./shell/**/*.ts",
+    "./shell/**/*.tsx",
+    "./users/**/*.tsx",
+    "./api_client/**/*.ts",
+    "./design/**/*.ts",
+    "./design/**/*.tsx",
+    "../admin_i18n/locales/*.json"
+  ]
+}

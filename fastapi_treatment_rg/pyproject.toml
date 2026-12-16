@@ -1,0 +1,9 @@
+# DELEGATE_HUB trampoline — dependency graph authored under impl/substrate/pkg_python/
+[tool.uv.workspace]
+members = ["impl/substrate/pkg_python"]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = []

@@ -23,7 +23,7 @@ Actor timing: Part 2
 - Contract files use TOML v1.0. Double-quoted strings. UTF-8.
 - Contract syntax is TOML tables/keys only: no host-language surface keywords and no `@...` attributes as contract syntax.
 - No-NULL for required keys; unused strings `"NONE"`; unused arrays `[]`.
-- `schema_version = "1.9"` in this tree.
+- `schema_version = "2.0"` in this tree.
 - `prg_kind` outside `{SPACE_PRG, PLANE_PRG}` => `ERR_SPACE_SITE_PRG_KIND_MISMATCH` (frozen token).
 - Normative examples use CS placeholders (`foo`, `bar`, `baz`, `@P_foo`) only. Product path nouns are forbidden here.
 
@@ -57,7 +57,7 @@ SPACE_PRG censuses Domain/SSOT/Substrate Planes (`[[planes]]`), 1-to-1 CONNECTOR
 
 `[identity]` required:
 
-- `schema_version = "1.9"`
+- `schema_version = "2.0"`
 - `schema_type = "PRG"`
 - `prg_kind = "SPACE_PRG"`
 - `law_rank` -- non-negative integer; MUST be explicit (Sec. 1.1.0); greater wins on same mount
@@ -110,7 +110,7 @@ Abstract example (placeholders `foo` / `baz` / `shared` / `substrate` only; Leaf
 
 ```toml
 [identity]
-schema_version = "1.9"
+schema_version = "2.0"
 schema_type = "PRG"
 prg_kind = "SPACE_PRG"
 law_rank = 100
@@ -188,7 +188,7 @@ intent = "hard-acceptance companion of this SPACE"
 
 `[identity]` required:
 
-- `schema_version = "1.9"`
+- `schema_version = "2.0"`
 - `schema_type = "PRG"`
 - `prg_kind = "PLANE_PRG"`
 - `plane_class` -- closed enum `"DOMAIN" | "CONNECTOR" | "SSOT"` (all three obey identical `PLANE_PRG` fractal governance)
@@ -231,7 +231,7 @@ Abstract nested example (same `plane_id` `@P_foo`; `bar/` = nested DDD subplane 
 
 ```toml
 [identity]
-schema_version = "1.9"
+schema_version = "2.0"
 schema_type = "PRG"
 prg_kind = "PLANE_PRG"
 plane_class = "DOMAIN"
