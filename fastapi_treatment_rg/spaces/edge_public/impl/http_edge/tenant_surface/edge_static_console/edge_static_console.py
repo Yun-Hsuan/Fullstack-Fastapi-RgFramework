@@ -2,35 +2,19 @@
 
 from __future__ import annotations
 
-import importlib.util
 import os
-import sys
 from pathlib import Path
 
 from fastapi import FastAPI
 
+import spaces.conn_edge_public_console_tenant.impl.transport.bridge_edge_public_console_tenant_dispatch.bridge_edge_public_console_tenant_dispatch as bridge_edge_public_console_tenant_dispatch
+
 _REPO = Path(__file__).resolve().parents[6]
-_CONN_IMPL = (
-    _REPO
-    / "spaces/conn_edge_public_console_tenant/impl/transport"
-    / "bridge_edge_public_console_tenant_dispatch"
-    / "bridge_edge_public_console_tenant_dispatch.py"
-)
 _TENANT_DIST_REL = "spaces/console_tenant/impl/web_console/dist"
 
 
 def _connector():
-    name = "site_bridge_edge_public_console_tenant_dispatch"
-    mod = sys.modules.get(name)
-    if mod is not None:
-        return mod
-    spec = importlib.util.spec_from_file_location(name, _CONN_IMPL)
-    if spec is None or spec.loader is None:
-        raise ImportError(str(_CONN_IMPL))
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    return bridge_edge_public_console_tenant_dispatch
 
 
 def console_dist_dir() -> Path:

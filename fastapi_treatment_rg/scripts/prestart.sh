@@ -13,5 +13,5 @@ if [[ -x "$ROOT/.tools/bin/uv" ]]; then
 else
   UV="uv"
 fi
-"$UV" run python impl/substrate/compose_runtime/substrate_schema_migrate/substrate_schema_migrate.py
-"$UV" run python spaces/directory/impl/principal_dir/directory_principal_seed/directory_principal_seed.py
+PYTHONPATH="$ROOT" "$UV" run python impl/substrate/compose_runtime/substrate_schema_migrate/substrate_schema_migrate.py
+PYTHONPATH="$ROOT" "$UV" run python spaces/directory/impl/principal_dir/directory_principal_seed/directory_principal_seed.py

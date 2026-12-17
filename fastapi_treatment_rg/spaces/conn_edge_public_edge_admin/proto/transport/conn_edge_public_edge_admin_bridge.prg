@@ -48,12 +48,13 @@ banned_ast_policy = "REQUIRED"
 
 [contract_syntax_profile.rg_profile.rg_vocabulary.extensions]
 strategy_tokens = []
-banned_ast_categories = []
+banned_ast_categories = ["DYNAMIC_MODULE_LOAD"]
 memory_policy_tokens = []
 ownership_model_tokens = []
 failure_mode_subset = []
 
 [contract_syntax_profile.rg_profile.rg_vocabulary.host_ast_map]
+DYNAMIC_MODULE_LOAD = ["importlib", "spec_from_file_location", "exec_module"]
 
 [contract_syntax_profile.trg_profile.trg_vocabulary.extensions]
 mechanism_tokens = []

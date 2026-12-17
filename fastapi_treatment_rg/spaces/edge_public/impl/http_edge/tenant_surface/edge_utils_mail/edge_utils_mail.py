@@ -5,36 +5,16 @@ Daylight: inline HTML vs baseline Jinja test_email.html.
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-import threading
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, EmailStr
 
-_REPO = Path(__file__).resolve().parents[6]
-_LINK_LOCK = threading.Lock()
-
-
-def _link_module(rel: str) -> Any:
-    """Bind one peer once. The module key is the repo-relative path."""
-    path = _REPO / rel
-    name = "peer:" + rel
-    with _LINK_LOCK:
-        mod = sys.modules.get(name)
-        if mod is not None:
-            return mod
-        spec = importlib.util.spec_from_file_location(name, path)
-        if spec is None or spec.loader is None:
-            raise ImportError(rel)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
+import spaces.conn_edge_public_access.impl.transport.bridge_access_dispatch.bridge_access_dispatch as bridge_access_dispatch
+import spaces.conn_edge_public_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
+import spaces.conn_edge_public_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
+import spaces.conn_edge_public_notify.impl.transport.bridge_notify_dispatch.bridge_notify_dispatch as bridge_notify_dispatch
 
 class UserPublic(BaseModel):
     id: str
@@ -43,38 +23,20 @@ class UserPublic(BaseModel):
     is_superuser: bool
     full_name: str | None = None
 
-
 class Message(BaseModel):
     message: str
 
-
 def _identity():
-    return _link_module(
-        "spaces/conn_edge_public_identity/impl/transport/"
-        "bridge_identity_dispatch/bridge_identity_dispatch.py"
-    )
-
+    return bridge_identity_dispatch
 
 def _directory():
-    return _link_module(
-        "spaces/conn_edge_public_directory/impl/transport/"
-        "bridge_directory_dispatch/bridge_directory_dispatch.py"
-    )
-
+    return bridge_directory_dispatch
 
 def _access():
-    return _link_module(
-        "spaces/conn_edge_public_access/impl/transport/"
-        "bridge_access_dispatch/bridge_access_dispatch.py"
-    )
-
+    return bridge_access_dispatch
 
 def _notify():
-    return _link_module(
-        "spaces/conn_edge_public_notify/impl/transport/"
-        "bridge_notify_dispatch/bridge_notify_dispatch.py"
-    )
-
+    return bridge_notify_dispatch
 
 def _compose_test_email(*, project_name: str, email_to: str) -> tuple[str, str]:
     subject = f"{project_name} - Test email"
@@ -84,26 +46,13 @@ def _compose_test_email(*, project_name: str, email_to: str) -> tuple[str, str]:
     )
     return subject, html
 
-
 def build_utils_mail_router(
     user_store: Any, settings: Any, mail_sink: Any = None
 ) -> APIRouter:
-    identity = _link_module(
-        "spaces/conn_edge_public_identity/impl/transport/"
-        "bridge_identity_dispatch/bridge_identity_dispatch.py"
-    ).dispatch
-    directory = _link_module(
-        "spaces/conn_edge_public_directory/impl/transport/"
-        "bridge_directory_dispatch/bridge_directory_dispatch.py"
-    ).dispatch
-    access = _link_module(
-        "spaces/conn_edge_public_access/impl/transport/"
-        "bridge_access_dispatch/bridge_access_dispatch.py"
-    ).dispatch
-    notify = _link_module(
-        "spaces/conn_edge_public_notify/impl/transport/"
-        "bridge_notify_dispatch/bridge_notify_dispatch.py"
-    ).dispatch
+    identity = bridge_identity_dispatch.dispatch
+    directory = bridge_directory_dispatch.dispatch
+    access = bridge_access_dispatch.dispatch
+    notify = bridge_notify_dispatch.dispatch
     router = APIRouter(prefix="/utils", tags=["utils"])
     oauth2 = OAuth2PasswordBearer(
         tokenUrl=f"{getattr(settings, 'api_v1_str', '/api/v1')}/login/access-token"

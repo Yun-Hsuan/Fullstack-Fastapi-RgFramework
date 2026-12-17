@@ -5,36 +5,28 @@ Phase 3E: Postgres SQL item SoR; ReBAC deferred.
 
 from __future__ import annotations
 
-import importlib.util
 import sys
-import uuid
 from pathlib import Path
+
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
+
+
+import uuid
 
 import pytest
 from fastapi.testclient import TestClient
 
-_REPO = Path(__file__).resolve().parents[6]
-
-
-def _load(rel: str):
-    path = _REPO / rel
-    name = "site_" + path.stem
-    spec = importlib.util.spec_from_file_location(name, path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
+import impl.substrate.compose_runtime.substrate_phase3e_harness.substrate_phase3e_harness as substrate_phase3e_harness
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_login_route.edge_login_route as edge_login_route
 
 @pytest.fixture()
 def harness():
-    pg = _load("impl/substrate/compose_runtime/substrate_phase3e_harness/substrate_phase3e_harness.py")
+    pg = substrate_phase3e_harness
 
-    login = _load(
-        "spaces/edge_public/impl/http_edge/tenant_surface/"
-        "edge_login_route/edge_login_route.py"
-    )
+    login = edge_login_route
     _engine, store, creds, item_store = pg.build_sql_stores()
     settings = login.AppSettings()
     user_id = pg.seed_user(
@@ -65,13 +57,11 @@ def harness():
         "admin_id": admin_id,
     }
 
-
 def _token(client, email: str, password: str) -> str:
     return client.post(
         "/api/v1/login/access-token",
         data={"username": email, "password": password},
     ).json()["access_token"]
-
 
 def test_create_stamps_owner(harness):
     tok = _token(harness["client"], "user@example.com", "secret123")
@@ -84,7 +74,6 @@ def test_create_stamps_owner(harness):
     body = r.json()
     assert body["title"] == "Mine"
     assert body["owner_id"] == harness["user_id"]
-
 
 def test_list_filters_by_owner(harness):
     user_tok = _token(harness["client"], "user@example.com", "secret123")
@@ -110,7 +99,6 @@ def test_list_filters_by_owner(harness):
         "/api/v1/items/", headers={"Authorization": f"Bearer {admin_tok}"}
     )
     assert admin_list.json()["count"] == 2
-
 
 def test_get_update_delete_permissions(harness):
     user_tok = _token(harness["client"], "user@example.com", "secret123")
@@ -157,7 +145,6 @@ def test_get_update_delete_permissions(harness):
     )
     assert del_ok.status_code == 200
     assert del_ok.json()["message"] == "Item deleted successfully"
-
 
 def test_admin_delete_user_cascades_items(harness):
     user_tok = _token(harness["client"], "user@example.com", "secret123")

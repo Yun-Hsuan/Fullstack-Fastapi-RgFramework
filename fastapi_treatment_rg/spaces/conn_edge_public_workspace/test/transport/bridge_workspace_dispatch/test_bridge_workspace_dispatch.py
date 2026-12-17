@@ -1,23 +1,18 @@
 from __future__ import annotations
 
-import importlib.util
 import sys
 from pathlib import Path
 
-_REPO = Path(__file__).resolve().parents[5]
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
 
+
+import spaces.conn_edge_public_workspace.impl.transport.bridge_workspace_dispatch.bridge_workspace_dispatch as bridge_workspace_dispatch
 
 def test_dispatch_new_store_and_create():
-    path = (
-        _REPO
-        / "spaces/conn_edge_public_workspace/impl/transport/"
-        / "bridge_workspace_dispatch/bridge_workspace_dispatch.py"
-    )
-    spec = importlib.util.spec_from_file_location("br_ws", path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules["br_ws"] = mod
-    spec.loader.exec_module(mod)
+    mod = bridge_workspace_dispatch
     store = mod.dispatch({"routing_key": "new_store"})["store"]
     created = mod.dispatch(
         {

@@ -91,4 +91,6 @@ RUN chmod +x /app/scripts/prestart.sh /app/scripts/serve.sh /app/scripts/bootstr
 
 EXPOSE 8000
 
-CMD ["uv", "run", "uvicorn", "--factory", "--app-dir", "impl/substrate/compose_runtime/substrate_asgi_factory", "substrate_asgi_factory:create_app", "--host", "0.0.0.0", "--port", "8000"]
+ENV PYTHONPATH=/app
+
+CMD ["uv", "run", "uvicorn", "--factory", "impl.substrate.compose_runtime.substrate_asgi_factory.substrate_asgi_factory:create_app", "--host", "0.0.0.0", "--port", "8000"]

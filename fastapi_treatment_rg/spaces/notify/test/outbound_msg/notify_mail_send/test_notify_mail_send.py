@@ -1,22 +1,18 @@
 from __future__ import annotations
 
-import importlib.util
+import sys
 from pathlib import Path
 
-_REPO = Path(__file__).resolve().parents[5]
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
 
+
+import spaces.notify.impl.outbound_msg.notify_mail_send.notify_mail_send as notify_mail_send
 
 def test_send_mail_capture():
-    path = (
-        _REPO
-        / "spaces/notify/impl/outbound_msg/notify_mail_send/notify_mail_send.py"
-    )
-    spec = importlib.util.spec_from_file_location("mail", path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-    sys.modules[getattr(spec, "name", path.stem)] = mod
-    spec.loader.exec_module(mod)
+    mod = notify_mail_send
     sink = mod.MailSink()
     mod.send_mail("a@b.c", "subj", "<p>hi</p>", sink)
     assert sink.messages[0]["subject"] == "subj"

@@ -2,37 +2,29 @@
 
 from __future__ import annotations
 
-import importlib.util
 import sys
 from pathlib import Path
+
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
+
 
 import pytest
 from fastapi.testclient import TestClient
 
-_REPO = Path(__file__).resolve().parents[6]
-
-
-def _load(rel: str):
-    path = _REPO / rel
-    spec = importlib.util.spec_from_file_location("site_" + path.stem, path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[getattr(spec, "name", path.stem)] = mod
-    spec.loader.exec_module(mod)
-    return mod
-
+import impl.substrate.compose_runtime.substrate_phase3e_harness.substrate_phase3e_harness as substrate_phase3e_harness
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_login_route.edge_login_route as edge_login_route
+import spaces.notify.impl.outbound_msg.notify_mail_send.notify_mail_send as notify_mail_send
+import spaces.identity.impl.authn_core.identity_recovery_flow.identity_recovery_flow as identity_recovery_flow
 
 @pytest.fixture()
 def harness():
-    pg = _load("impl/substrate/compose_runtime/substrate_phase3e_harness/substrate_phase3e_harness.py")
+    pg = substrate_phase3e_harness
 
-    login = _load(
-        "spaces/edge_public/impl/http_edge/tenant_surface/"
-        "edge_login_route/edge_login_route.py"
-    )
-    notify = _load(
-        "spaces/notify/impl/outbound_msg/notify_mail_send/notify_mail_send.py"
-    )
+    login = edge_login_route
+    notify = notify_mail_send
     sink = notify.MailSink()
     _engine, store, creds, item_store = pg.build_sql_stores()
     settings = login.AppSettings()
@@ -72,12 +64,10 @@ def harness():
         "login": login,
     }
 
-
 def test_health_check(harness):
     r = harness["client"].get("/api/v1/utils/health-check/")
     assert r.status_code == 200
     assert r.json() is True
-
 
 def test_login_access_token_ok(harness):
     r = harness["client"].post(
@@ -89,7 +79,6 @@ def test_login_access_token_ok(harness):
     assert "access_token" in body
     assert body.get("token_type", "bearer") == "bearer"
 
-
 def test_login_access_token_bad_password(harness):
     r = harness["client"].post(
         "/api/v1/login/access-token",
@@ -98,7 +87,6 @@ def test_login_access_token_bad_password(harness):
     assert r.status_code == 400
     assert r.json()["detail"] == "Incorrect email or password"
 
-
 def test_login_access_token_inactive(harness):
     r = harness["client"].post(
         "/api/v1/login/access-token",
@@ -106,7 +94,6 @@ def test_login_access_token_inactive(harness):
     )
     assert r.status_code == 400
     assert r.json()["detail"] == "Inactive user"
-
 
 def test_login_test_token(harness):
     tok = harness["client"].post(
@@ -119,7 +106,6 @@ def test_login_test_token(harness):
     assert r.status_code == 200
     assert r.json()["email"] == "user@example.com"
 
-
 def test_password_recovery_sends_mail(harness):
     r = harness["client"].post("/api/v1/password-recovery/user@example.com")
     assert r.status_code == 200
@@ -127,12 +113,10 @@ def test_password_recovery_sends_mail(harness):
     assert len(harness["sink"].messages) == 1
     assert harness["sink"].messages[0]["email_to"] == "user@example.com"
 
-
 def test_password_recovery_unknown_email_no_mail(harness):
     r = harness["client"].post("/api/v1/password-recovery/missing@example.com")
     assert r.status_code == 200
     assert len(harness["sink"].messages) == 0
-
 
 def test_cors_preflight_login(harness):
     r = harness["client"].options(
@@ -145,13 +129,9 @@ def test_cors_preflight_login(harness):
     assert r.status_code in (200, 204)
     assert r.headers.get("access-control-allow-origin") == "http://localhost:5173"
 
-
 def test_reset_password_ok(harness):
     settings = harness["settings"]
-    token = _load(
-        "spaces/identity/impl/authn_core/identity_recovery_flow/"
-        "identity_recovery_flow.py"
-    ).issue_recovery_token("user@example.com", settings.secret_key, 48)
+    token = identity_recovery_flow.issue_recovery_token("user@example.com", settings.secret_key, 48)
     r = harness["client"].post(
         "/api/v1/reset-password/",
         json={"token": token, "new_password": "newsecret1"},
@@ -169,30 +149,16 @@ def test_reset_password_ok(harness):
     )
     assert ok.status_code == 200
 
-
 def test_second_login_does_not_relink(harness):
-    """After create_phase3a_app, the second login does not resolve peers again."""
-    real = importlib.util.spec_from_file_location
-    calls = {"n": 0}
-
-    def _counting(*args, **kwargs):
-        calls["n"] += 1
-        return real(*args, **kwargs)
-
+    """Two logins both succeed after peers are bound by module import."""
     client = harness["client"]
     first = client.post(
         "/api/v1/login/access-token",
         data={"username": "user@example.com", "password": "secret123"},
     )
     assert first.status_code == 200
-    importlib.util.spec_from_file_location = _counting
-    try:
-        calls["n"] = 0
-        second = client.post(
-            "/api/v1/login/access-token",
-            data={"username": "user@example.com", "password": "secret123"},
-        )
-    finally:
-        importlib.util.spec_from_file_location = real
+    second = client.post(
+        "/api/v1/login/access-token",
+        data={"username": "user@example.com", "password": "secret123"},
+    )
     assert second.status_code == 200
-    assert calls["n"] == 0

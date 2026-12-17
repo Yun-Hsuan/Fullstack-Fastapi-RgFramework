@@ -2,8 +2,17 @@
 
 from __future__ import annotations
 
-import importlib.util
+import sys
 from pathlib import Path
+
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
+
+
+
+import impl.substrate.compose_runtime.substrate_phase3e_harness.substrate_phase3e_harness as substrate_phase3e_harness_2
 
 _REPO = Path(__file__).resolve().parents[4]
 _IMPL = (
@@ -17,17 +26,12 @@ _FORBIDDEN = (
     "spaces/workspace/impl",
 )
 
-
 def test_harness_has_no_domain_impl_paths():
     text = _IMPL.read_text(encoding="utf-8")
     for needle in _FORBIDDEN:
         assert needle not in text
 
-
 def test_ensure_database_url_importable(monkeypatch):
+    mod = substrate_phase3e_harness_2
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://u:p@localhost/db")
-    spec = importlib.util.spec_from_file_location("substrate_phase3e_harness", _IMPL)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
     assert mod.ensure_database_url().startswith("postgresql")

@@ -2,36 +2,17 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-import threading
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, EmailStr
 
-_REPO = Path(__file__).resolve().parents[5]
-_LINK_LOCK = threading.Lock()
-
-
-def _link_module(rel: str) -> Any:
-    """Bind one peer once. The module key is the repo-relative path."""
-    path = _REPO / rel
-    name = "peer:" + rel
-    with _LINK_LOCK:
-        mod = sys.modules.get(name)
-        if mod is not None:
-            return mod
-        spec = importlib.util.spec_from_file_location(name, path)
-        if spec is None or spec.loader is None:
-            raise ImportError(rel)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
+import spaces.conn_edge_admin_access.impl.transport.bridge_access_dispatch.bridge_access_dispatch as bridge_access_dispatch
+import spaces.conn_edge_admin_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
+import spaces.conn_edge_admin_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
+import spaces.conn_edge_admin_notify.impl.transport.bridge_notify_dispatch.bridge_notify_dispatch as bridge_notify_dispatch
+import spaces.conn_edge_admin_workspace.impl.transport.bridge_workspace_dispatch.bridge_workspace_dispatch as bridge_workspace_dispatch
 
 class UserPublic(BaseModel):
     id: str
@@ -40,15 +21,12 @@ class UserPublic(BaseModel):
     is_superuser: bool
     full_name: str | None = None
 
-
 class UsersPublic(BaseModel):
     data: list[UserPublic]
     count: int
 
-
 class Message(BaseModel):
     message: str
-
 
 class UserCreate(BaseModel):
     email: EmailStr
@@ -57,7 +35,6 @@ class UserCreate(BaseModel):
     is_active: bool = True
     is_superuser: bool = False
 
-
 class UserUpdate(BaseModel):
     email: EmailStr | None = None
     password: str | None = None
@@ -65,41 +42,20 @@ class UserUpdate(BaseModel):
     is_active: bool | None = None
     is_superuser: bool | None = None
 
-
 def _identity():
-    return _link_module(
-        "spaces/conn_edge_admin_identity/impl/transport/"
-        "bridge_identity_dispatch/bridge_identity_dispatch.py"
-    )
-
+    return bridge_identity_dispatch
 
 def _directory():
-    return _link_module(
-        "spaces/conn_edge_admin_directory/impl/transport/"
-        "bridge_directory_dispatch/bridge_directory_dispatch.py"
-    )
-
+    return bridge_directory_dispatch
 
 def _access():
-    return _link_module(
-        "spaces/conn_edge_admin_access/impl/transport/"
-        "bridge_access_dispatch/bridge_access_dispatch.py"
-    )
-
+    return bridge_access_dispatch
 
 def _notify():
-    return _link_module(
-        "spaces/conn_edge_admin_notify/impl/transport/"
-        "bridge_notify_dispatch/bridge_notify_dispatch.py"
-    )
-
+    return bridge_notify_dispatch
 
 def _workspace():
-    return _link_module(
-        "spaces/conn_edge_admin_workspace/impl/transport/"
-        "bridge_workspace_dispatch/bridge_workspace_dispatch.py"
-    )
-
+    return bridge_workspace_dispatch
 
 def build_users_admin_router(
     store: Any,
@@ -108,26 +64,11 @@ def build_users_admin_router(
     item_store: Any = None,
     cred_store: Any = None,
 ) -> APIRouter:
-    identity = _link_module(
-        "spaces/conn_edge_admin_identity/impl/transport/"
-        "bridge_identity_dispatch/bridge_identity_dispatch.py"
-    ).dispatch
-    directory = _link_module(
-        "spaces/conn_edge_admin_directory/impl/transport/"
-        "bridge_directory_dispatch/bridge_directory_dispatch.py"
-    ).dispatch
-    access = _link_module(
-        "spaces/conn_edge_admin_access/impl/transport/"
-        "bridge_access_dispatch/bridge_access_dispatch.py"
-    ).dispatch
-    notify = _link_module(
-        "spaces/conn_edge_admin_notify/impl/transport/"
-        "bridge_notify_dispatch/bridge_notify_dispatch.py"
-    ).dispatch
-    workspace = _link_module(
-        "spaces/conn_edge_admin_workspace/impl/transport/"
-        "bridge_workspace_dispatch/bridge_workspace_dispatch.py"
-    ).dispatch
+    identity = bridge_identity_dispatch.dispatch
+    directory = bridge_directory_dispatch.dispatch
+    access = bridge_access_dispatch.dispatch
+    notify = bridge_notify_dispatch.dispatch
+    workspace = bridge_workspace_dispatch.dispatch
     router = APIRouter(prefix="/users", tags=["users"])
     oauth2 = OAuth2PasswordBearer(
         tokenUrl=f"{getattr(settings, 'api_v1_str', '/api/v1')}/login/access-token"

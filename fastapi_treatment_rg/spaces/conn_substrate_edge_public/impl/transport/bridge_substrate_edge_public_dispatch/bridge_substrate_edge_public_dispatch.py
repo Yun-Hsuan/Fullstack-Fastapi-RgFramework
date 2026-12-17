@@ -2,32 +2,15 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-from pathlib import Path
 from typing import Any
 
-_REPO = Path(__file__).resolve().parents[5]
-_LOGIN = (
-    _REPO
-    / "spaces/edge_public/impl/http_edge/tenant_surface/edge_login_route"
-    / "edge_login_route.py"
-)
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_login_route.edge_login_route as edge_login_route
+
 _LIVE_ROUTING_KEYS: frozenset[str] = frozenset({"create_asgi_app"})
 
 
 def _login_mod():
-    name = "site_edge_login_route_asgi_via_conn"
-    mod = sys.modules.get(name)
-    if mod is not None:
-        return mod
-    spec = importlib.util.spec_from_file_location(name, _LOGIN)
-    if spec is None or spec.loader is None:
-        raise ImportError(str(_LOGIN))
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    spec.loader.exec_module(mod)
-    return mod
+    return edge_login_route
 
 
 def create_asgi_app(**kwargs: Any) -> Any:

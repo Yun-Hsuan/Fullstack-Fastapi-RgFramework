@@ -39,9 +39,7 @@ services:
       - run
       - uvicorn
       - --factory
-      - --app-dir
-      - impl/substrate/compose_runtime/substrate_asgi_factory
-      - substrate_asgi_factory:create_app
+      - impl.substrate.compose_runtime.substrate_asgi_factory.substrate_asgi_factory:create_app
       - --host
       - "0.0.0.0"
       - --port

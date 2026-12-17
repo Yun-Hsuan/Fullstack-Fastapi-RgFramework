@@ -2,22 +2,17 @@
 
 from __future__ import annotations
 
-import importlib.util
+import sys
 from pathlib import Path
 
-_REPO = Path(__file__).resolve().parents[6]
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
 
+
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_utils_health.edge_utils_health as edge_utils_health
 
 def test_health_check_symbol():
-    path = (
-        _REPO
-        / "spaces/edge_public/impl/http_edge/tenant_surface/"
-        / "edge_utils_health/edge_utils_health.py"
-    )
-    spec = importlib.util.spec_from_file_location("health", path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-    sys.modules[getattr(spec, "name", path.stem)] = mod
-    spec.loader.exec_module(mod)
+    mod = edge_utils_health
     assert mod.health_check() is True

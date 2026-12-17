@@ -78,12 +78,73 @@ def _violations(src: str) -> list[str]:
     return found
 
 
+def _scan_roots() -> list[Path]:
+    """Product, test, and boundary modules. Not the virtualenv."""
+    found: list[Path] = []
+    for name in ("spaces", "impl", "test", "boundary"):
+        base = ROOT / name
+        if not base.is_dir():
+            continue
+        for path in base.glob("**/*.py"):
+            rel = path.relative_to(ROOT).as_posix()
+            if "/__pycache__/" in rel:
+                continue
+            found.append(path)
+    return sorted(found)
+
+
+def _imported_modules(node: ast.AST) -> list[str]:
+    names: list[str] = []
+    if isinstance(node, ast.Import):
+        names.extend(alias.name for alias in node.names)
+    elif isinstance(node, ast.ImportFrom) and node.module:
+        names.append(node.module)
+    return names
+
+
+def _importlib_or_nested(tree: ast.AST, rel: str) -> list[str]:
+    """importlib loads, and function-body imports of spaces or impl."""
+    found: list[str] = []
+    for node in ast.walk(tree):
+        for name in _imported_modules(node):
+            if name == "importlib" or name.startswith("importlib."):
+                found.append("importlib_load")
+        if isinstance(node, ast.Attribute):
+            value = node.value
+            if isinstance(value, ast.Name) and value.id == "importlib":
+                found.append("importlib_load")
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and (
+            rel.startswith("spaces/") or rel.startswith("impl/")
+        ):
+            for sub in ast.walk(node):
+                for name in _imported_modules(sub):
+                    if name == "spaces" or name.startswith("spaces."):
+                        found.append("function_body_peer_import")
+                    elif name == "impl" or name.startswith("impl."):
+                        found.append("function_body_peer_import")
+    return found
+
+
 def evaluate_live() -> list[str]:
     errors: list[str] = []
+    seen: set[str] = set()
     for path in _impl_modules():
         rel = path.relative_to(ROOT).as_posix()
+        seen.add(rel)
         for kind in _violations(path.read_text(encoding="utf-8")):
             errors.append(f"{rel}: {kind}")
+    for path in _scan_roots():
+        rel = path.relative_to(ROOT).as_posix()
+        try:
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+        except SyntaxError:
+            errors.append(f"{rel}: syntax_error")
+            continue
+        for kind in _importlib_or_nested(tree, rel):
+            errors.append(f"{rel}: {kind}")
+        if rel not in seen:
+            for kind in _violations(path.read_text(encoding="utf-8")):
+                errors.append(f"{rel}: {kind}")
     return errors
 
 

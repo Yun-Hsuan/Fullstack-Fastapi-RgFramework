@@ -2,32 +2,12 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-import threading
-from pathlib import Path
 from typing import Any
 
-_REPO = Path(__file__).resolve().parents[5]
-_LINK_LOCK = threading.Lock()
-
-
-def _link_module(rel: str) -> Any:
-    """Bind one peer once. The module key is the repo-relative path."""
-    path = _REPO / rel
-    name = "peer:" + rel
-    with _LINK_LOCK:
-        mod = sys.modules.get(name)
-        if mod is not None:
-            return mod
-        spec = importlib.util.spec_from_file_location(name, path)
-        if spec is None or spec.loader is None:
-            raise ImportError(rel)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
+import spaces.directory.impl.principal_dir.directory_principal_fetch.directory_principal_fetch as fetch
+import spaces.directory.impl.principal_dir.directory_principal_list.directory_principal_list as listing
+import spaces.directory.impl.principal_dir.directory_principal_persist.directory_principal_persist as persist
+import spaces.directory.impl.principal_dir.directory_principal_write.directory_principal_write as write
 
 def _public(row: Any) -> dict[str, Any]:
     return {
@@ -38,26 +18,8 @@ def _public(row: Any) -> dict[str, Any]:
         "full_name": row.full_name,
     }
 
-
 def _bind() -> dict[str, Any]:
     """t_init: path-keyed peers for directory routing keys."""
-    fetch = _link_module(
-        "spaces/directory/impl/principal_dir/directory_principal_fetch/"
-        "directory_principal_fetch.py"
-    )
-    persist = _link_module(
-        "spaces/directory/impl/principal_dir/directory_principal_persist/"
-        "directory_principal_persist.py"
-    )
-    listing = _link_module(
-        "spaces/directory/impl/principal_dir/directory_principal_list/"
-        "directory_principal_list.py"
-    )
-    write = _link_module(
-        "spaces/directory/impl/principal_dir/directory_principal_write/"
-        "directory_principal_write.py"
-    )
-
     def new_store(payload: dict[str, Any]) -> dict[str, Any]:
         return {"store": persist.new_principal_store(payload.get("engine"))}
 
@@ -115,9 +77,7 @@ def _bind() -> dict[str, Any]:
         "delete_principal": delete_principal,
     }
 
-
 _ROUTES = _bind()
-
 
 def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
     routing_key = payload["routing_key"]

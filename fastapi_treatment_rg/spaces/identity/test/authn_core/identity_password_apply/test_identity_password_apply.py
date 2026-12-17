@@ -1,10 +1,15 @@
 from __future__ import annotations
 
-import importlib.util
+import sys
 from pathlib import Path
 
-_REPO = Path(__file__).resolve().parents[5]
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
 
+
+import spaces.identity.impl.authn_core.identity_password_apply.identity_password_apply as identity_password_apply
 
 class _Store:
     def __init__(self) -> None:
@@ -13,19 +18,8 @@ class _Store:
     def set_password_hash(self, principal_id: str, hashed_password: str) -> None:
         self.hashes[principal_id] = hashed_password
 
-
 def test_apply_password():
-    path = (
-        _REPO
-        / "spaces/identity/impl/authn_core/identity_password_apply/"
-        / "identity_password_apply.py"
-    )
-    spec = importlib.util.spec_from_file_location("pw", path)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    import sys
-    sys.modules[getattr(spec, "name", path.stem)] = mod
-    spec.loader.exec_module(mod)
+    mod = identity_password_apply
     store = _Store()
     assert mod.apply_password("p1", "new", store) is True
     assert "p1" in store.hashes

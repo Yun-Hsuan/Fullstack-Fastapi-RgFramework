@@ -7,7 +7,6 @@ cd "$ROOT"
 set -a
 [ -f .env ] && . ./.env
 set +a
-exec "$ROOT/scripts/uv" run uvicorn --factory \
-  --app-dir impl/substrate/compose_runtime/substrate_asgi_factory \
-  substrate_asgi_factory:create_app \
+PYTHONPATH="$ROOT" exec "$ROOT/scripts/uv" run uvicorn --factory \
+  impl.substrate.compose_runtime.substrate_asgi_factory.substrate_asgi_factory:create_app \
   --reload --host 0.0.0.0 --port 8000

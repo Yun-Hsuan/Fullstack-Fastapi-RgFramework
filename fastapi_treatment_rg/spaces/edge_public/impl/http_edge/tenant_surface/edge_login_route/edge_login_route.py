@@ -2,10 +2,6 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-import threading
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
@@ -13,40 +9,29 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
 
-_REPO = Path(__file__).resolve().parents[6]
-_LINK_LOCK = threading.Lock()
-
-
-def _link_module(rel: str) -> Any:
-    """Bind one peer once. The module key is the repo-relative path."""
-    path = _REPO / rel
-    name = "peer:" + rel
-    with _LINK_LOCK:
-        mod = sys.modules.get(name)
-        if mod is not None:
-            return mod
-        spec = importlib.util.spec_from_file_location(name, path)
-        if spec is None or spec.loader is None:
-            raise ImportError(rel)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
+import spaces.conn_edge_public_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
+import spaces.conn_edge_public_edge_admin.impl.transport.bridge_edge_admin_dispatch.bridge_edge_admin_dispatch as bridge_edge_admin_dispatch
+import spaces.conn_edge_public_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
+import spaces.conn_edge_public_notify.impl.transport.bridge_notify_dispatch.bridge_notify_dispatch as bridge_notify_dispatch
+import spaces.conn_edge_public_workspace.impl.transport.bridge_workspace_dispatch.bridge_workspace_dispatch as bridge_workspace_dispatch
+import spaces.edge_public.impl.http_edge.edge_settings_load.edge_settings_load as edge_settings_load
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_utils_health.edge_utils_health as health
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_items_route.edge_items_route as items
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_static_admin.edge_static_admin as static_admin
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_static_console.edge_static_console as static_console
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_users_tenant.edge_users_tenant as users_tenant
+import spaces.edge_public.impl.http_edge.tenant_surface.edge_utils_mail.edge_utils_mail as utils_mail
 
 class Token(BaseModel):
     access_token: str
     token_type: str = "bearer"
 
-
 class Message(BaseModel):
     message: str
-
 
 class NewPassword(BaseModel):
     token: str
     new_password: str
-
 
 class UserPublic(BaseModel):
     id: str
@@ -55,18 +40,12 @@ class UserPublic(BaseModel):
     is_superuser: bool
     full_name: str | None = None
 
-
 def _settings_mod():
-    return _link_module(
-        "spaces/edge_public/impl/http_edge/edge_settings_load/"
-        "edge_settings_load.py"
-    )
-
+    return edge_settings_load
 
 # Re-export for tests that construct AppSettings explicitly.
 def _AppSettings_type():
     return _settings_mod().AppSettings
-
 
 class _AppSettingsProxy:
     """Lazy attribute access so `login.AppSettings` stays constructible in tests."""
@@ -77,47 +56,27 @@ class _AppSettingsProxy:
     def __instancecheck__(self, instance):  # pragma: no cover
         return isinstance(instance, _settings_mod().AppSettings)
 
-
 AppSettings = _AppSettingsProxy()  # type: ignore[misc]
 
-
 def _identity():
-    return _link_module(
-        "spaces/conn_edge_public_identity/impl/transport/"
-        "bridge_identity_dispatch/bridge_identity_dispatch.py"
-    )
-
+    return bridge_identity_dispatch
 
 def _directory():
-    return _link_module(
-        "spaces/conn_edge_public_directory/impl/transport/"
-        "bridge_directory_dispatch/bridge_directory_dispatch.py"
-    )
-
+    return bridge_directory_dispatch
 
 def _notify():
-    return _link_module(
-        "spaces/conn_edge_public_notify/impl/transport/"
-        "bridge_notify_dispatch/bridge_notify_dispatch.py"
-    )
-
+    return bridge_notify_dispatch
 
 def _edge_admin():
-    return _link_module(
-        "spaces/conn_edge_public_edge_admin/impl/transport/"
-        "bridge_edge_admin_dispatch/bridge_edge_admin_dispatch.py"
-    )
-
+    return bridge_edge_admin_dispatch
 
 def new_store() -> Any:
     """t_init: mint SQL principal store via directory connector."""
     return _directory().dispatch({"routing_key": "new_store"})["store"]
 
-
 def new_credential_store() -> Any:
     """t_init: mint SQL credential store via identity connector."""
     return _identity().dispatch({"routing_key": "new_credential_store"})["store"]
-
 
 def build_login_router(
     store: Any,
@@ -125,18 +84,9 @@ def build_login_router(
     mail_sink: Any = None,
     cred_store: Any = None,
 ) -> APIRouter:
-    identity = _link_module(
-        "spaces/conn_edge_public_identity/impl/transport/"
-        "bridge_identity_dispatch/bridge_identity_dispatch.py"
-    ).dispatch
-    directory = _link_module(
-        "spaces/conn_edge_public_directory/impl/transport/"
-        "bridge_directory_dispatch/bridge_directory_dispatch.py"
-    ).dispatch
-    notify = _link_module(
-        "spaces/conn_edge_public_notify/impl/transport/"
-        "bridge_notify_dispatch/bridge_notify_dispatch.py"
-    ).dispatch
+    identity = bridge_identity_dispatch.dispatch
+    directory = bridge_directory_dispatch.dispatch
+    notify = bridge_notify_dispatch.dispatch
     router = APIRouter(tags=["login"])
     oauth2 = OAuth2PasswordBearer(
         tokenUrl=f"{settings.api_v1_str}/login/access-token"
@@ -272,13 +222,8 @@ def build_login_router(
 
     return router
 
-
 def new_item_store() -> Any:
-    return _link_module(
-        "spaces/conn_edge_public_workspace/impl/transport/"
-        "bridge_workspace_dispatch/bridge_workspace_dispatch.py"
-    ).dispatch({"routing_key": "new_store"})["store"]
-
+    return bridge_workspace_dispatch.dispatch({"routing_key": "new_store"})["store"]
 
 def create_phase3a_app(
     store: Any | None = None,
@@ -311,16 +256,8 @@ def create_phase3a_app(
         prefix=prefix,
     )
 
-    health = _link_module(
-        "spaces/edge_public/impl/http_edge/tenant_surface/"
-        "edge_utils_health/edge_utils_health.py"
-    )
     app.include_router(health.build_health_router(), prefix=prefix)
 
-    utils_mail = _link_module(
-        "spaces/edge_public/impl/http_edge/tenant_surface/"
-        "edge_utils_mail/edge_utils_mail.py"
-    )
     app.include_router(
         utils_mail.build_utils_mail_router(store, settings, mail_sink),
         prefix=prefix,
@@ -337,10 +274,6 @@ def create_phase3a_app(
     app.include_router(recover_html_router, prefix=prefix)
 
     # Tenant /users before admin /users so /me is not captured by /{user_id}.
-    users_tenant = _link_module(
-        "spaces/edge_public/impl/http_edge/tenant_surface/"
-        "edge_users_tenant/edge_users_tenant.py"
-    )
     app.include_router(
         users_tenant.build_users_tenant_router(
             store, settings, cred_store=cred_store
@@ -360,23 +293,11 @@ def create_phase3a_app(
     )["router"]
     app.include_router(users_admin_router, prefix=prefix)
 
-    items = _link_module(
-        "spaces/edge_public/impl/http_edge/tenant_surface/"
-        "edge_items_route/edge_items_route.py"
-    )
     app.include_router(
         items.build_items_router(item_store, store, settings), prefix=prefix
     )
 
-    static_admin = _link_module(
-        "spaces/edge_public/impl/http_edge/tenant_surface/"
-        "edge_static_admin/edge_static_admin.py"
-    )
     static_admin.mount_admin_spa(app)
 
-    static_console = _link_module(
-        "spaces/edge_public/impl/http_edge/tenant_surface/"
-        "edge_static_console/edge_static_console.py"
-    )
     static_console.mount_console_spa(app)
     return app

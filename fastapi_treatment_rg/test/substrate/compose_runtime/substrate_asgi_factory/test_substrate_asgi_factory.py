@@ -2,29 +2,22 @@
 
 from __future__ import annotations
 
-import importlib.util
+import sys
 from pathlib import Path
 
-_REPO = Path(__file__).resolve().parents[4]
-_IMPL = (
-    _REPO
-    / "impl/substrate/compose_runtime/substrate_asgi_factory"
-    / "substrate_asgi_factory.py"
-)
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
 
+
+import impl.substrate.compose_runtime.substrate_asgi_factory.substrate_asgi_factory as substrate_asgi_factory_2
 
 def _load_factory():
-    spec = importlib.util.spec_from_file_location("substrate_asgi_factory", _IMPL)
-    assert spec and spec.loader
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
+    return substrate_asgi_factory_2
 def test_create_app_callable():
     mod = _load_factory()
     assert callable(mod.create_app)
-
 
 def test_create_app_invokes_load_dotenv(monkeypatch):
     mod = _load_factory()

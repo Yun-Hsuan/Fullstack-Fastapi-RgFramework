@@ -124,7 +124,7 @@ outputs = ["APIRouter"]
 intent = "Mount baseline-parity routes: access-token, test-token, password-recovery, reset-password."
 requires = []
 ensures = []
-invariant = ["peer modules resolve once at t_init into a path-keyed link table; this symbol does not call spec_from_file_location or exec_module"]
+invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]
 
 [[interfaces]]
 symbol = "create_phase3a_app"
@@ -133,7 +133,7 @@ outputs = ["FastAPI"]
 intent = "Assemble Phase 3 app on SQL SoR; no memory product default."
 requires = []
 ensures = []
-invariant = ["peer modules resolve once at t_init into a path-keyed link table; this symbol does not call spec_from_file_location or exec_module"]
+invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]
 
 [algorithm]
 strategy = "KEYED_LOOKUP"

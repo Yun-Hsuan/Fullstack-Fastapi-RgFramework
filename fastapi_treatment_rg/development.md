@@ -46,9 +46,8 @@ Start the API (treatment ASGI entry; not baseline `fastapi dev app/main.py`):
 Equivalent (still project uv only):
 
 ```bash
-./scripts/uv run uvicorn --factory \
-  --app-dir impl/substrate/compose_runtime/substrate_asgi_factory \
-  substrate_asgi_factory:create_app \
+PYTHONPATH="$PWD" ./scripts/uv run uvicorn --factory \
+  impl.substrate.compose_runtime.substrate_asgi_factory.substrate_asgi_factory:create_app \
   --reload --host 0.0.0.0 --port 8000
 ```
 

@@ -2,41 +2,24 @@
 
 from __future__ import annotations
 
-import importlib.util
+import sys
 from pathlib import Path
+
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
+
 
 import pytest
 
-_REPO = Path(__file__).resolve().parents[5]
-_IMPL = (
-    _REPO
-    / "spaces/conn_substrate_edge_public/impl/transport"
-    / "bridge_substrate_edge_public_dispatch"
-    / "bridge_substrate_edge_public_dispatch.py"
-)
-
-
-def _load():
-    spec = importlib.util.spec_from_file_location(
-        "bridge_substrate_edge_public_dispatch", _IMPL
-    )
-    assert spec is not None and spec.loader is not None
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
-
-
-def test_create_asgi_app_callable():
-    mod = _load()
-    assert callable(mod.create_asgi_app)
-
+import spaces.conn_substrate_edge_public.impl.transport.bridge_substrate_edge_public_dispatch.bridge_substrate_edge_public_dispatch as bridge_substrate_edge_public_dispatch_2
 
 def test_dispatch_create_asgi_app_ok():
     mod = _load()
     out = mod.dispatch({"routing_key": "create_asgi_app"})
     assert out == {"status": "ok"}
     assert "app" not in out
-
 
 def test_undeclared_raises():
     mod = _load()

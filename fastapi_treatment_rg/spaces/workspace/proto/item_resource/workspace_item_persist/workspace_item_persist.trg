@@ -5,13 +5,13 @@ rg_ref = "spaces/workspace/proto/item_resource/workspace_item_persist/workspace_
 site_id = "workspace_item_persist"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:4629185b2b1832cc6f8045913a45729053fb92f590994d305c8ce6faa6a9cee3"
+source_digest = "sha256:7aa920eb63a627ec7962b322c262e5ab3bf109c019630aeb7530419d90ee5bd3"
 
 [[edges]]
 edge_id = "e001"
 caller_symbol = "new_item_store"
 caller_file = "spaces/workspace/impl/item_resource/workspace_item_persist/workspace_item_persist.py"
-caller_line = 158
+caller_line = 140
 callee_symbol = "new_item_store"
 callee_site = "workspace_item_persist"
 bond_id = "LOCAL"
@@ -25,7 +25,7 @@ target_end_line = 161
 edge_id = "e002"
 caller_symbol = "ItemRow"
 caller_file = "spaces/workspace/impl/item_resource/workspace_item_persist/workspace_item_persist.py"
-caller_line = 56
+caller_line = 53
 callee_symbol = "ItemRow"
 callee_site = "workspace_item_persist"
 bond_id = "LOCAL"
@@ -37,9 +37,9 @@ target_end_line = 66
 
 [[edges]]
 edge_id = "e003"
-caller_symbol = "_list_types"
+caller_symbol = "new_item_store"
 caller_file = "spaces/workspace/impl/item_resource/workspace_item_persist/workspace_item_persist.py"
-caller_line = 41
+caller_line = 35
 callee_symbol = "workspace_item_list"
 callee_site = "workspace_item_list"
 bond_id = "port_workspace_persist_to_list"

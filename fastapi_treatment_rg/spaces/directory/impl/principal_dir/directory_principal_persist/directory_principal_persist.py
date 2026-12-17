@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
+import os
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 from uuid import uuid4
-
-import os
 
 from sqlalchemy import Engine, create_engine
 from sqlmodel import Field, Session, SQLModel, col, select
 
-_REPO = Path(__file__).resolve().parents[5]
+import spaces.directory.impl.principal_dir.directory_principal_fetch.directory_principal_fetch as directory_principal_fetch
 
 
 def _normalize_database_url(url: str) -> str:
@@ -35,21 +31,7 @@ def _require_engine() -> Engine:
 
 
 def _fetch_types():
-    path = (
-        _REPO
-        / "spaces/directory/impl/principal_dir/directory_principal_fetch"
-        / "directory_principal_fetch.py"
-    )
-    name = "site_directory_principal_fetch"
-    mod = sys.modules.get(name)
-    if mod is None:
-        spec = importlib.util.spec_from_file_location(name, path)
-        if spec is None or spec.loader is None:
-            raise ImportError(str(path))
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-    return mod
+    return directory_principal_fetch
 
 
 class PrincipalRow(SQLModel, table=True):

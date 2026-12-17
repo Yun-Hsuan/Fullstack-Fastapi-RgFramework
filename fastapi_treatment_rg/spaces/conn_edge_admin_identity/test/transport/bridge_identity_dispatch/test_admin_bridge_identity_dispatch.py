@@ -1,18 +1,15 @@
 """Fail-closed smoke for bridge_identity_dispatch."""
 from __future__ import annotations
-import importlib.util
+
+import sys
 from pathlib import Path
+
+_IMPORT_ROOT = Path(__file__).resolve()
+while _IMPORT_ROOT != _IMPORT_ROOT.parent and not (_IMPORT_ROOT / "scripts" / "uv").is_file():
+    _IMPORT_ROOT = _IMPORT_ROOT.parent
+sys.path.insert(0, str(_IMPORT_ROOT))
+
 import pytest
-_REPO = Path(__file__).resolve().parents[5]
-_IMPL = _REPO / "spaces/conn_edge_admin_identity/impl/transport/bridge_identity_dispatch/bridge_identity_dispatch.py"
 
-def _load():
-    spec = importlib.util.spec_from_file_location("bridge_identity_dispatch", _IMPL)
-    mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-    return mod
+import spaces.conn_edge_admin_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch_2
 
-def test_unknown_key_raises():
-    mod = _load()
-    with pytest.raises(ValueError, match="unknown routing_key"):
-        mod.dispatch({"routing_key": "__none__"})

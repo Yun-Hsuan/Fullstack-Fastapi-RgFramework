@@ -2,36 +2,14 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-import threading
-from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, EmailStr
 
-_REPO = Path(__file__).resolve().parents[6]
-_LINK_LOCK = threading.Lock()
-
-
-def _link_module(rel: str) -> Any:
-    """Bind one peer once. The module key is the repo-relative path."""
-    path = _REPO / rel
-    name = "peer:" + rel
-    with _LINK_LOCK:
-        mod = sys.modules.get(name)
-        if mod is not None:
-            return mod
-        spec = importlib.util.spec_from_file_location(name, path)
-        if spec is None or spec.loader is None:
-            raise ImportError(rel)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
+import spaces.conn_edge_public_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
+import spaces.conn_edge_public_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
 
 class UserPublic(BaseModel):
     id: str
@@ -40,52 +18,33 @@ class UserPublic(BaseModel):
     is_superuser: bool
     full_name: str | None = None
 
-
 class Message(BaseModel):
     message: str
-
 
 class UserUpdateMe(BaseModel):
     email: EmailStr | None = None
     full_name: str | None = None
 
-
 class UpdatePassword(BaseModel):
     current_password: str
     new_password: str
-
 
 class UserRegister(BaseModel):
     email: EmailStr
     password: str
     full_name: str | None = None
 
-
 def _identity():
-    return _link_module(
-        "spaces/conn_edge_public_identity/impl/transport/"
-        "bridge_identity_dispatch/bridge_identity_dispatch.py"
-    )
-
+    return bridge_identity_dispatch
 
 def _directory():
-    return _link_module(
-        "spaces/conn_edge_public_directory/impl/transport/"
-        "bridge_directory_dispatch/bridge_directory_dispatch.py"
-    )
-
+    return bridge_directory_dispatch
 
 def build_users_tenant_router(
     store: Any, settings: Any, cred_store: Any = None
 ) -> APIRouter:
-    identity = _link_module(
-        "spaces/conn_edge_public_identity/impl/transport/"
-        "bridge_identity_dispatch/bridge_identity_dispatch.py"
-    ).dispatch
-    directory = _link_module(
-        "spaces/conn_edge_public_directory/impl/transport/"
-        "bridge_directory_dispatch/bridge_directory_dispatch.py"
-    ).dispatch
+    identity = bridge_identity_dispatch.dispatch
+    directory = bridge_directory_dispatch.dispatch
     router = APIRouter(prefix="/users", tags=["users"])
     oauth2 = OAuth2PasswordBearer(
         tokenUrl=f"{getattr(settings, 'api_v1_str', '/api/v1')}/login/access-token"

@@ -43,7 +43,7 @@ outputs = ["APIRouter"]
 intent = "Mount baseline /items CRUD with owner_id create and filter."
 requires = []
 ensures = []
-invariant = ["peer modules resolve once at t_init into a path-keyed link table; this symbol does not call spec_from_file_location or exec_module"]
+invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]
 
 [algorithm]
 strategy = "KEYED_LOOKUP"

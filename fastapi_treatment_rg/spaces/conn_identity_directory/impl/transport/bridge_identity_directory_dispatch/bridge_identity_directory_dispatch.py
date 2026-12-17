@@ -2,44 +2,13 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
-import threading
-from pathlib import Path
 from typing import Any
 
-_REPO = Path(__file__).resolve().parents[5]
-_LINK_LOCK = threading.Lock()
-
-
-def _link_module(rel: str) -> Any:
-    """Bind one peer once. The module key is the repo-relative path."""
-    path = _REPO / rel
-    name = "peer:" + rel
-    with _LINK_LOCK:
-        mod = sys.modules.get(name)
-        if mod is not None:
-            return mod
-        spec = importlib.util.spec_from_file_location(name, path)
-        if spec is None or spec.loader is None:
-            raise ImportError(rel)
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-        return mod
-
+import spaces.identity.impl.authn_core.identity_credential_persist.identity_credential_persist as persist
+import spaces.identity.impl.authn_core.identity_credential_register.identity_credential_register as register
 
 def _bind() -> dict[str, Any]:
     """t_init: path-keyed peers for identity-directory routing keys."""
-    persist = _link_module(
-        "spaces/identity/impl/authn_core/identity_credential_persist/"
-        "identity_credential_persist.py"
-    )
-    register = _link_module(
-        "spaces/identity/impl/authn_core/identity_credential_register/"
-        "identity_credential_register.py"
-    )
-
     def new_credential_store(payload: dict[str, Any]) -> dict[str, Any]:
         engine = payload.get("engine")
         return {"store": persist.new_credential_store(engine)}
@@ -72,9 +41,7 @@ def _bind() -> dict[str, Any]:
         "upsert_credential": upsert_credential,
     }
 
-
 _ROUTES = _bind()
-
 
 def dispatch(payload: dict[str, Any]) -> dict[str, Any]:
     routing_key = payload["routing_key"]

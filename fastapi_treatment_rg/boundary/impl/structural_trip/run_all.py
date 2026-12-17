@@ -2,34 +2,31 @@
 
 from __future__ import annotations
 
-import importlib.util
 import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
+sys.path.insert(0, str(HERE))
+sys.path.insert(0, str(ROOT))
+
+import boundary.impl.structural_trip.check_connector_envelope_vocab as check_connector_envelope_vocab
+import boundary.impl.structural_trip.check_domain_entanglement as check_domain_entanglement
+import boundary.impl.structural_trip.check_hub_target_planes as check_hub_target_planes
+import boundary.impl.structural_trip.check_peer_link_binding as check_peer_link_binding
+import boundary.impl.structural_trip.check_ssot_bindings as check_ssot_bindings
+import boundary.impl.structural_trip.check_trg_path_orthography as check_trg_path_orthography
+import boundary.impl.structural_trip.check_trg_wrap_spans as check_trg_wrap_spans
 
 CHECKERS = [
-    ("bad_trg_path", "check_trg_path_orthography.py"),
-    ("bad_trg_wrap", "check_trg_wrap_spans.py"),
-    ("bad_domain_entangle", "check_domain_entanglement.py"),
-    ("bad_ssot_binding", "check_ssot_bindings.py"),
-    ("bad_hub_target_plane", "check_hub_target_planes.py"),
-    ("bad_envelope_vocab", "check_connector_envelope_vocab.py"),
-    ("bad_peer_link", "check_peer_link_binding.py"),
+    ("bad_trg_path", check_trg_path_orthography),
+    ("bad_trg_wrap", check_trg_wrap_spans),
+    ("bad_domain_entangle", check_domain_entanglement),
+    ("bad_ssot_binding", check_ssot_bindings),
+    ("bad_hub_target_plane", check_hub_target_planes),
+    ("bad_envelope_vocab", check_connector_envelope_vocab),
+    ("bad_peer_link", check_peer_link_binding),
 ]
-
-
-def _load(name: str, path: Path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(str(path))
-    mod = importlib.util.module_from_spec(spec)
-    sys.modules[name] = mod
-    # Ensure sibling _common import works
-    sys.path.insert(0, str(HERE))
-    spec.loader.exec_module(mod)
-    return mod
 
 
 def main(argv: list[str]) -> int:
@@ -38,8 +35,7 @@ def main(argv: list[str]) -> int:
     missed: list[str] = []
     live_errors = 0
 
-    for fid, fname in CHECKERS:
-        mod = _load(f"trip_{fid}", HERE / fname)
+    for fid, mod in CHECKERS:
         if fixture_mode:
             ok = bool(mod.evaluate_fixture())
             if ok:

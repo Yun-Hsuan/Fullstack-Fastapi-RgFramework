@@ -2,19 +2,15 @@
 
 from __future__ import annotations
 
-import importlib.util
-import sys
+import os
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import Any
 from uuid import uuid4
-
-import os
 
 from sqlalchemy import Engine, create_engine
 from sqlmodel import Field, Session, SQLModel, col, select
 
-_REPO = Path(__file__).resolve().parents[5]
+import spaces.workspace.impl.item_resource.workspace_item_list.workspace_item_list as workspace_item_list
 
 
 def _normalize_database_url(url: str) -> str:
@@ -36,21 +32,7 @@ def _require_engine() -> Engine:
 
 
 def _list_types():
-    path = (
-        _REPO
-        / "spaces/workspace/impl/item_resource/workspace_item_list"
-        / "workspace_item_list.py"
-    )
-    name = "site_workspace_item_list"
-    spec = importlib.util.spec_from_file_location(name, path)
-    if spec is None or spec.loader is None:
-        raise ImportError(str(path))
-    mod = sys.modules.get(name)
-    if mod is None:
-        mod = importlib.util.module_from_spec(spec)
-        sys.modules[name] = mod
-        spec.loader.exec_module(mod)
-    return mod
+    return workspace_item_list
 
 
 class ItemRow(SQLModel, table=True):

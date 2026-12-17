@@ -25,7 +25,7 @@ outputs = ["dict"]
 intent = "Forward ops: new_store, list_items, read_item, create_item, update_item, delete_item, delete_by_owner. Envelope-only."
 requires = []
 ensures = []
-invariant = ["peer modules resolve once at t_init into a path-keyed link table; this symbol does not call spec_from_file_location or exec_module"]
+invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]
 
 [algorithm]
 strategy = "KEYED_LOOKUP"
@@ -35,10 +35,10 @@ space_complexity = "O(1)"
 [memory_and_effects]
 memory_policy = "BOUNDED_DYNAMIC"
 ownership_model = "VALUE_COPY"
-global_state = "SCOPED_SINGLETON_EXPLICIT"
+global_state = "FORBIDDEN"
 mutation = "LOCAL_EPHEMERAL"
 ambient_io = "NONE"
-banned_ast = []
+banned_ast = ["DYNAMIC_MODULE_LOAD", "SINGLETON_REGISTRY"]
 
 [failure_mode]
 mode = "RETURN_STATUS"
