@@ -2,14 +2,18 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, EmailStr
+from sqlalchemy import Engine
 
+import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
 import spaces.conn_edge_public_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
 import spaces.conn_edge_public_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
+
 
 class UserPublic(BaseModel):
     id: str
@@ -18,31 +22,45 @@ class UserPublic(BaseModel):
     is_superuser: bool
     full_name: str | None = None
 
+
 class Message(BaseModel):
     message: str
+
 
 class UserUpdateMe(BaseModel):
     email: EmailStr | None = None
     full_name: str | None = None
 
+
 class UpdatePassword(BaseModel):
     current_password: str
     new_password: str
+
 
 class UserRegister(BaseModel):
     email: EmailStr
     password: str
     full_name: str | None = None
 
+
 def _identity():
     return bridge_identity_dispatch
+
 
 def _directory():
     return bridge_directory_dispatch
 
+
 def build_users_tenant_router(
-    store: Any, settings: Any, cred_store: Any = None
+    store: Any,
+    settings: Any,
+    cred_store: Any = None,
+    engine: Engine | None = None,
 ) -> APIRouter:
+    if engine is None:
+        engine = getattr(store, "_engine", None)
+    if engine is None:
+        raise RuntimeError("build_users_tenant_router requires engine")
     identity = bridge_identity_dispatch.dispatch
     directory = bridge_directory_dispatch.dispatch
     router = APIRouter(prefix="/users", tags=["users"])
@@ -51,7 +69,17 @@ def build_users_tenant_router(
     )
     creds = cred_store if cred_store is not None else store
 
-    def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
+    def get_uow() -> Generator[session_scope.UnitOfWork, None, None]:
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            try:
+                yield uow
+            except Exception:
+                raise
+
+    def get_current_user(
+        token: str = Depends(oauth2),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
+    ) -> UserPublic:
         subject = identity(
             {
                 "routing_key": "decode_access_token",
@@ -62,7 +90,12 @@ def build_users_tenant_router(
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
         principal = directory(
-            {"routing_key": "fetch_by_id", "principal_id": subject, "store": store}
+            {
+                "routing_key": "fetch_by_id",
+                "principal_id": subject,
+                "store": store,
+                "uow": uow,
+            }
         )["principal"]
         if principal is None:
             raise HTTPException(status_code=404, detail="User not found")
@@ -78,11 +111,17 @@ def build_users_tenant_router(
     def update_user_me(
         user_in: UserUpdateMe,
         current_user: UserPublic = Depends(get_current_user),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
     ) -> UserPublic:
         patch = user_in.model_dump(exclude_unset=True)
         if "email" in patch and patch["email"]:
             existing = directory(
-                {"routing_key": "fetch_by_email", "email": patch["email"], "store": store}
+                {
+                    "routing_key": "fetch_by_email",
+                    "email": patch["email"],
+                    "store": store,
+                    "uow": uow,
+                }
             )["principal"]
             if existing is not None and existing["id"] != current_user.id:
                 raise HTTPException(
@@ -94,6 +133,7 @@ def build_users_tenant_router(
                 "principal_id": current_user.id,
                 "patch": patch,
                 "store": store,
+                "uow": uow,
             }
         )
         if result["status"] != "ok":
@@ -105,6 +145,7 @@ def build_users_tenant_router(
                     "principal_id": current_user.id,
                     "email": patch["email"],
                     "store": creds,
+                    "uow": uow,
                 }
             )
         return UserPublic(**result["principal"])
@@ -114,6 +155,7 @@ def build_users_tenant_router(
         body: UpdatePassword,
         current_user: UserPublic = Depends(get_current_user),
     ) -> Message:
+        # Omit request uow: identity bridge short-TX; Argon2 outside UoW.
         verified = identity(
             {
                 "routing_key": "verify_current_password",
@@ -142,6 +184,7 @@ def build_users_tenant_router(
     @router.delete("/me", response_model=Message)
     def delete_user_me(
         current_user: UserPublic = Depends(get_current_user),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
     ) -> Message:
         if current_user.is_superuser:
             raise HTTPException(
@@ -153,6 +196,7 @@ def build_users_tenant_router(
                 "routing_key": "delete_credential",
                 "principal_id": current_user.id,
                 "store": creds,
+                "uow": uow,
             }
         )
         directory(
@@ -160,14 +204,23 @@ def build_users_tenant_router(
                 "routing_key": "delete_principal",
                 "principal_id": current_user.id,
                 "store": store,
+                "uow": uow,
             }
         )
         return Message(message="User deleted successfully")
 
     @router.post("/signup", response_model=UserPublic)
-    def register_user(user_in: UserRegister) -> UserPublic:
+    def register_user(
+        user_in: UserRegister,
+        uow: session_scope.UnitOfWork = Depends(get_uow),
+    ) -> UserPublic:
         existing = directory(
-            {"routing_key": "fetch_by_email", "email": user_in.email, "store": store}
+            {
+                "routing_key": "fetch_by_email",
+                "email": user_in.email,
+                "store": store,
+                "uow": uow,
+            }
         )["principal"]
         if existing is not None:
             raise HTTPException(
@@ -183,6 +236,7 @@ def build_users_tenant_router(
                 "is_superuser": False,
                 "hashed_password": "",
                 "store": store,
+                "uow": uow,
             }
         )
         if created["status"] == "conflict":
@@ -190,6 +244,7 @@ def build_users_tenant_router(
                 status_code=400,
                 detail="The user with this email already exists in the system",
             )
+        # Omit request uow: register hashes outside short TX in identity bridge.
         identity(
             {
                 "routing_key": "register_credential",

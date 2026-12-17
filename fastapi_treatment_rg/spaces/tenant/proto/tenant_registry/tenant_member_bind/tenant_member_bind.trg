@@ -18,5 +18,5 @@ bond_id = "LOCAL"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/tenant/impl/tenant_registry/tenant_member_bind/tenant_member_bind.py"
-target_start_line = 25
-target_end_line = 41
+target_start_line = 9
+target_end_line = 19

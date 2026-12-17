@@ -1,4 +1,4 @@
-"""CONNECTOR_SPACE forwarder: edge_public <-> directory."""
+"""CONNECTOR_SPACE forwarder: edge_admin <-> directory."""
 
 from __future__ import annotations
 
@@ -24,11 +24,15 @@ def _bind() -> dict[str, Any]:
         return {"store": persist.new_principal_store(payload.get("engine"))}
 
     def fetch_by_email(payload: dict[str, Any]) -> dict[str, Any]:
-        row = fetch.fetch_by_email(payload["email"], payload["store"])
+        row = fetch.fetch_by_email(
+            payload["email"], payload["store"], uow=payload.get("uow")
+        )
         return {"principal": None if row is None else _public(row)}
 
     def fetch_by_id(payload: dict[str, Any]) -> dict[str, Any]:
-        row = fetch.fetch_by_id(payload["principal_id"], payload["store"])
+        row = fetch.fetch_by_id(
+            payload["principal_id"], payload["store"], uow=payload.get("uow")
+        )
         return {"principal": None if row is None else _public(row)}
 
     def list_principals(payload: dict[str, Any]) -> dict[str, Any]:
@@ -36,6 +40,7 @@ def _bind() -> dict[str, Any]:
             payload["store"],
             skip=payload.get("skip", 0),
             limit=payload.get("limit", 100),
+            uow=payload.get("uow"),
         )
         return {"data": [_public(row) for row in rows], "count": count}
 
@@ -48,6 +53,7 @@ def _bind() -> dict[str, Any]:
             is_superuser=payload.get("is_superuser", False),
             hashed_password=payload["hashed_password"],
             principal_id=payload.get("principal_id"),
+            uow=payload.get("uow"),
         )
         if result == "conflict":
             return {"status": "conflict", "principal": None}
@@ -55,7 +61,10 @@ def _bind() -> dict[str, Any]:
 
     def update_principal(payload: dict[str, Any]) -> dict[str, Any]:
         result = write.update_principal(
-            payload["store"], payload["principal_id"], payload.get("patch", {})
+            payload["store"],
+            payload["principal_id"],
+            payload.get("patch", {}),
+            uow=payload.get("uow"),
         )
         if result == "not_found":
             return {"status": "not_found", "principal": None}
@@ -64,7 +73,9 @@ def _bind() -> dict[str, Any]:
         return {"status": "ok", "principal": _public(result)}
 
     def delete_principal(payload: dict[str, Any]) -> dict[str, Any]:
-        ok = write.delete_principal(payload["store"], payload["principal_id"])
+        ok = write.delete_principal(
+            payload["store"], payload["principal_id"], uow=payload.get("uow")
+        )
         return {"ok": ok}
 
     return {

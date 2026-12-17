@@ -33,4 +33,4 @@ resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/edge_public/impl/http_edge/edge_settings_load/edge_settings_load.py"
 target_start_line = 36
-target_end_line = 56
+target_end_line = 62

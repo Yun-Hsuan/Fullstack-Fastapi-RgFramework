@@ -18,47 +18,5 @@ bond_id = "LOCAL"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/edge_admin/impl/http_admin/edge_recover_html/edge_recover_html.py"
-target_start_line = 45
-target_end_line = 141
-
-[[edges]]
-edge_id = "e002"
-caller_symbol = "build_recover_html_router"
-caller_file = "spaces/edge_admin/impl/http_admin/edge_recover_html/edge_recover_html.py"
-caller_line = 30
-callee_symbol = "dispatch"
-callee_site = "bridge_identity_dispatch"
-bond_id = "@S_conn_edge_admin_identity"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/conn_edge_admin_identity/impl/transport/bridge_identity_dispatch/bridge_identity_dispatch.py"
-target_start_line = 161
-target_end_line = 161
-
-[[edges]]
-edge_id = "e003"
-caller_symbol = "build_recover_html_router"
-caller_file = "spaces/edge_admin/impl/http_admin/edge_recover_html/edge_recover_html.py"
-caller_line = 29
-callee_symbol = "dispatch"
-callee_site = "bridge_directory_dispatch"
-bond_id = "@S_conn_edge_admin_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-target_start_line = 122
-target_end_line = 122
-
-[[edges]]
-edge_id = "e004"
-caller_symbol = "build_recover_html_router"
-caller_file = "spaces/edge_admin/impl/http_admin/edge_recover_html/edge_recover_html.py"
-caller_line = 28
-callee_symbol = "dispatch"
-callee_site = "bridge_access_dispatch"
-bond_id = "@S_conn_edge_admin_access"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/conn_edge_admin_access/impl/transport/bridge_access_dispatch/bridge_access_dispatch.py"
-target_start_line = 59
-target_end_line = 59
+target_start_line = 23
+target_end_line = 111

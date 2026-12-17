@@ -5,7 +5,11 @@ from __future__ import annotations
 import os
 
 from sqlalchemy import Engine, create_engine
-from sqlmodel import Field, Session, SQLModel, select
+from sqlmodel import Field, SQLModel, select
+
+import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
+
+UnitOfWork = session_scope.UnitOfWork
 
 
 def _normalize_database_url(url: str) -> str:
@@ -40,68 +44,82 @@ class SqlCredentialStore:
     def __init__(self, engine: Engine) -> None:
         self._engine = engine
 
-    def get_credential(self, email: str) -> tuple[str, str, bool] | None:
-        with Session(self._engine) as session:
-            row = session.exec(
-                select(CredentialRow).where(CredentialRow.email == email)
-            ).first()
-            if row is None:
-                return None
-            # is_active placeholder; edge must verify via directory principal.
-            return row.principal_id, row.hashed_password, True
+    def get_credential(
+        self, email: str, *, uow: UnitOfWork
+    ) -> tuple[str, str, bool] | None:
+        session = session_scope.adapter_session(uow)
+        row = session.exec(
+            select(CredentialRow).where(CredentialRow.email == email)
+        ).first()
+        if row is None:
+            return None
+        return row.principal_id, row.hashed_password, True
 
-    def get_credential_by_id(self, principal_id: str) -> tuple[str, str] | None:
-        with Session(self._engine) as session:
-            row = session.get(CredentialRow, principal_id)
-            if row is None:
-                return None
-            return row.principal_id, row.hashed_password
+    def get_credential_by_id(
+        self, principal_id: str, *, uow: UnitOfWork
+    ) -> tuple[str, str] | None:
+        session = session_scope.adapter_session(uow)
+        row = session.get(CredentialRow, principal_id)
+        if row is None:
+            return None
+        return row.principal_id, row.hashed_password
 
-    def set_password_hash(self, principal_id: str, hashed_password: str) -> None:
-        with Session(self._engine) as session:
-            row = session.get(CredentialRow, principal_id)
-            if row is None:
-                raise KeyError(principal_id)
-            row.hashed_password = hashed_password
-            session.add(row)
-            session.commit()
+    def set_password_hash(
+        self, principal_id: str, hashed_password: str, *, uow: UnitOfWork
+    ) -> None:
+        session = session_scope.adapter_session(uow)
+        row = session.get(CredentialRow, principal_id)
+        if row is None:
+            raise KeyError(principal_id)
+        row.hashed_password = hashed_password
+        session.add(row)
+        session.flush()
+        uow.mark_dirty()
 
     def upsert_credential(
-        self, principal_id: str, email: str, hashed_password: str
+        self,
+        principal_id: str,
+        email: str,
+        hashed_password: str,
+        *,
+        uow: UnitOfWork,
     ) -> None:
-        with Session(self._engine) as session:
-            row = session.get(CredentialRow, principal_id)
-            if row is None:
-                session.add(
-                    CredentialRow(
-                        principal_id=principal_id,
-                        email=email,
-                        hashed_password=hashed_password,
-                    )
+        session = session_scope.adapter_session(uow)
+        row = session.get(CredentialRow, principal_id)
+        if row is None:
+            session.add(
+                CredentialRow(
+                    principal_id=principal_id,
+                    email=email,
+                    hashed_password=hashed_password,
                 )
-            else:
-                row.email = email
-                row.hashed_password = hashed_password
-                session.add(row)
-            session.commit()
-
-    def update_email(self, principal_id: str, email: str) -> None:
-        with Session(self._engine) as session:
-            row = session.get(CredentialRow, principal_id)
-            if row is None:
-                return
+            )
+        else:
             row.email = email
+            row.hashed_password = hashed_password
             session.add(row)
-            session.commit()
+        session.flush()
+        uow.mark_dirty()
 
-    def delete_credential(self, principal_id: str) -> bool:
-        with Session(self._engine) as session:
-            row = session.get(CredentialRow, principal_id)
-            if row is None:
-                return False
-            session.delete(row)
-            session.commit()
-            return True
+    def update_email(self, principal_id: str, email: str, *, uow: UnitOfWork) -> None:
+        session = session_scope.adapter_session(uow)
+        row = session.get(CredentialRow, principal_id)
+        if row is None:
+            return
+        row.email = email
+        session.add(row)
+        session.flush()
+        uow.mark_dirty()
+
+    def delete_credential(self, principal_id: str, *, uow: UnitOfWork) -> bool:
+        session = session_scope.adapter_session(uow)
+        row = session.get(CredentialRow, principal_id)
+        if row is None:
+            return False
+        session.delete(row)
+        session.flush()
+        uow.mark_dirty()
+        return True
 
 
 def new_credential_store(engine: Engine | None = None) -> SqlCredentialStore:

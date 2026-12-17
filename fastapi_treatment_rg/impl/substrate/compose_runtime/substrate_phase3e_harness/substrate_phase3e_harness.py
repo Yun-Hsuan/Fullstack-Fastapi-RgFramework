@@ -11,6 +11,7 @@ from sqlalchemy import text
 import spaces.conn_edge_public_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
 import spaces.conn_edge_public_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
 import spaces.conn_edge_public_workspace.impl.transport.bridge_workspace_dispatch.bridge_workspace_dispatch as bridge_workspace_dispatch
+import impl.substrate.compose_runtime.substrate_engine_bind.substrate_engine_bind as engine_bind
 import impl.substrate.compose_runtime.substrate_schema_migrate.substrate_schema_migrate as migrate
 
 _REPO = Path(__file__).resolve().parents[4]
@@ -48,7 +49,7 @@ def _workspace_bridge():
 def build_sql_stores() -> tuple[Any, Any, Any, Any]:
     """Return (engine, principal_store, credential_store, item_store)."""
     ensure_database_url()
-    engine = migrate.require_engine()
+    engine = engine_bind.require_shared_engine()
     truncate_all(engine)
     principals = _directory_bridge().dispatch(
         {"routing_key": "new_store", "engine": engine}
@@ -71,15 +72,20 @@ def seed_user(
     is_superuser: bool = False,
     full_name: str | None = None,
 ) -> str:
-    created = principals.create_profile(
-        email=email,
-        full_name=full_name,
-        is_active=is_active,
-        is_superuser=is_superuser,
-    )
-    assert created != "conflict", email
-    hashed = _identity_bridge().dispatch(
-        {"routing_key": "hash_password", "password": password}
-    )["hashed_password"]
-    creds.upsert_credential(created.id, email, hashed)
+    import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
+
+    engine = principals._engine
+    with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+        created = principals.create_profile(
+            email=email,
+            full_name=full_name,
+            is_active=is_active,
+            is_superuser=is_superuser,
+            uow=uow,
+        )
+        assert created != "conflict", email
+        hashed = _identity_bridge().dispatch(
+            {"routing_key": "hash_password", "password": password}
+        )["hashed_password"]
+        creds.upsert_credential(created.id, email, hashed, uow=uow)
     return created.id

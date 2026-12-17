@@ -7,10 +7,13 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
-from sqlalchemy import Engine, create_engine
-from sqlmodel import Field, Session, SQLModel, col, select
+from sqlalchemy import Engine, Index, create_engine, func
+from sqlmodel import Field, SQLModel, col, select
 
+import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
 import spaces.directory.impl.principal_dir.directory_principal_fetch.directory_principal_fetch as directory_principal_fetch
+
+UnitOfWork = session_scope.UnitOfWork
 
 
 def _normalize_database_url(url: str) -> str:
@@ -36,7 +39,10 @@ def _fetch_types():
 
 class PrincipalRow(SQLModel, table=True):
     __tablename__ = "principal"
-    __table_args__ = {"schema": "s_directory", "extend_existing": True}
+    __table_args__ = (
+        Index("ix_s_directory_principal_created_id", "created_at", "id"),
+        {"schema": "s_directory", "extend_existing": True},
+    )
 
     id: str = Field(primary_key=True, max_length=36)
     email: str = Field(index=True, unique=True, max_length=255)
@@ -62,32 +68,37 @@ class SqlPrincipalStore:
             full_name=row.full_name,
         )
 
-    def get_by_email(self, email: str) -> Any | None:
-        with Session(self._engine) as session:
-            row = session.exec(
-                select(PrincipalRow).where(PrincipalRow.email == email)
-            ).first()
-            return None if row is None else self._public(row)
+    def get_by_email(self, email: str, *, uow: UnitOfWork) -> Any | None:
+        session = session_scope.adapter_session(uow)
+        row = session.exec(
+            select(PrincipalRow).where(PrincipalRow.email == email)
+        ).first()
+        return None if row is None else self._public(row)
 
-    def get_by_id(self, principal_id: str) -> Any | None:
-        with Session(self._engine) as session:
-            row = session.get(PrincipalRow, principal_id)
-            return None if row is None else self._public(row)
+    def get_by_id(self, principal_id: str, *, uow: UnitOfWork) -> Any | None:
+        session = session_scope.adapter_session(uow)
+        row = session.get(PrincipalRow, principal_id)
+        return None if row is None else self._public(row)
 
-    def list_rows(self, skip: int, limit: int) -> tuple[list[Any], int]:
-        with Session(self._engine) as session:
-            rows = list(
-                session.exec(
-                    select(PrincipalRow).order_by(col(PrincipalRow.created_at).desc())
-                ).all()
-            )
-            count = len(rows)
-            sliced = rows[skip : skip + limit]
-            return [self._public(r) for r in sliced], count
+    def list_rows(
+        self, skip: int, limit: int, *, uow: UnitOfWork
+    ) -> tuple[list[Any], int]:
+        session = session_scope.adapter_session(uow)
+        order = (col(PrincipalRow.created_at).desc(), col(PrincipalRow.id).desc())
+        count = int(
+            session.exec(select(func.count()).select_from(PrincipalRow)).one()
+        )
+        rows = list(
+            session.exec(
+                select(PrincipalRow).order_by(*order).offset(skip).limit(limit)
+            ).all()
+        )
+        return [self._public(r) for r in rows], count
 
     def create_profile(
         self,
         *,
+        uow: UnitOfWork,
         email: str,
         full_name: str | None,
         is_active: bool,
@@ -95,58 +106,63 @@ class SqlPrincipalStore:
         hashed_password: str = "",
         principal_id: str | None = None,
     ) -> Any | str:
-        del hashed_password  # directory must not persist credentials
-        with Session(self._engine) as session:
+        del hashed_password
+        session = session_scope.adapter_session(uow)
+        existing = session.exec(
+            select(PrincipalRow).where(PrincipalRow.email == email)
+        ).first()
+        if existing is not None:
+            return "conflict"
+        pid = principal_id or str(uuid4())
+        row = PrincipalRow(
+            id=pid,
+            email=email,
+            is_active=is_active,
+            is_superuser=is_superuser,
+            full_name=full_name,
+        )
+        session.add(row)
+        session.flush()
+        session.refresh(row)
+        uow.mark_dirty()
+        return self._public(row)
+
+    def update_profile(
+        self, principal_id: str, patch: dict, *, uow: UnitOfWork
+    ) -> Any | str:
+        session = session_scope.adapter_session(uow)
+        row = session.get(PrincipalRow, principal_id)
+        if row is None:
+            return "not_found"
+        if "email" in patch and patch["email"] is not None:
+            new_email = patch["email"]
             existing = session.exec(
-                select(PrincipalRow).where(PrincipalRow.email == email)
+                select(PrincipalRow).where(PrincipalRow.email == new_email)
             ).first()
-            if existing is not None:
+            if existing is not None and existing.id != principal_id:
                 return "conflict"
-            pid = principal_id or str(uuid4())
-            row = PrincipalRow(
-                id=pid,
-                email=email,
-                is_active=is_active,
-                is_superuser=is_superuser,
-                full_name=full_name,
-            )
-            session.add(row)
-            session.commit()
-            session.refresh(row)
-            return self._public(row)
+            row.email = new_email
+        if "full_name" in patch:
+            row.full_name = patch["full_name"]
+        if "is_active" in patch and patch["is_active"] is not None:
+            row.is_active = patch["is_active"]
+        if "is_superuser" in patch and patch["is_superuser"] is not None:
+            row.is_superuser = patch["is_superuser"]
+        session.add(row)
+        session.flush()
+        session.refresh(row)
+        uow.mark_dirty()
+        return self._public(row)
 
-    def update_profile(self, principal_id: str, patch: dict) -> Any | str:
-        with Session(self._engine) as session:
-            row = session.get(PrincipalRow, principal_id)
-            if row is None:
-                return "not_found"
-            if "email" in patch and patch["email"] is not None:
-                new_email = patch["email"]
-                existing = session.exec(
-                    select(PrincipalRow).where(PrincipalRow.email == new_email)
-                ).first()
-                if existing is not None and existing.id != principal_id:
-                    return "conflict"
-                row.email = new_email
-            if "full_name" in patch:
-                row.full_name = patch["full_name"]
-            if "is_active" in patch and patch["is_active"] is not None:
-                row.is_active = patch["is_active"]
-            if "is_superuser" in patch and patch["is_superuser"] is not None:
-                row.is_superuser = patch["is_superuser"]
-            session.add(row)
-            session.commit()
-            session.refresh(row)
-            return self._public(row)
-
-    def delete_profile(self, principal_id: str) -> bool:
-        with Session(self._engine) as session:
-            row = session.get(PrincipalRow, principal_id)
-            if row is None:
-                return False
-            session.delete(row)
-            session.commit()
-            return True
+    def delete_profile(self, principal_id: str, *, uow: UnitOfWork) -> bool:
+        session = session_scope.adapter_session(uow)
+        row = session.get(PrincipalRow, principal_id)
+        if row is None:
+            return False
+        session.delete(row)
+        session.flush()
+        uow.mark_dirty()
+        return True
 
 
 def new_principal_store(engine: Engine | None = None) -> SqlPrincipalStore:

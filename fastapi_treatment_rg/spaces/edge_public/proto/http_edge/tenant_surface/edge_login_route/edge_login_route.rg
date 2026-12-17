@@ -90,38 +90,50 @@ source_kind = "EXTERNAL"
 bond_id = "NONE"
 reason = "HTTP adapter framework."
 
+[[allowed_imports]]
+target = "impl/substrate/compose_runtime/substrate_engine_bind/"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Shared Engine bind and lifespan dispose at create_phase3a_app."
+
+[[allowed_imports]]
+target = "impl/substrate/compose_runtime/substrate_session_scope/"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Short UnitOfWork segments around login DB only; never across Argon2 or mail."
+
 [[interfaces]]
 symbol = "new_store"
-inputs = []
+inputs = ["engine: Engine"]
 outputs = ["SqlPrincipalStore"]
-intent = "t_init SQL principal SoR via directory connector; fail-loud without DATABASE_URL."
+intent = "t_init SQL principal SoR via directory connector with shared engine."
 requires = []
 ensures = []
 invariant = []
 
 [[interfaces]]
 symbol = "new_credential_store"
-inputs = []
+inputs = ["engine: Engine"]
 outputs = ["SqlCredentialStore"]
-intent = "t_init SQL credential SoR via identity connector."
+intent = "t_init SQL credential SoR via identity connector with shared engine."
 requires = []
 ensures = []
 invariant = []
 
 [[interfaces]]
 symbol = "new_item_store"
-inputs = []
+inputs = ["engine: Engine"]
 outputs = ["SqlItemStore"]
-intent = "t_init SQL item SoR via workspace connector."
+intent = "t_init SQL item SoR via workspace connector with shared engine."
 requires = []
 ensures = []
 invariant = []
 
 [[interfaces]]
 symbol = "build_login_router"
-inputs = ["store: Any", "settings: AppSettings", "mail_sink: Any | None", "cred_store: Any | None"]
+inputs = ["store: Any", "settings: AppSettings", "mail_sink: Any | None", "cred_store: Any | None", "engine: Engine"]
 outputs = ["APIRouter"]
-intent = "Mount baseline-parity routes: access-token, test-token, password-recovery, reset-password."
+intent = "Mount baseline-parity login routes; short UoW around DB only; FORBIDDEN hold UoW across Argon2 or mail."
 requires = []
 ensures = []
 invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]
@@ -130,7 +142,7 @@ invariant = ["peers are module-level static imports; this symbol does not call i
 symbol = "create_phase3a_app"
 inputs = ["store: Any | None", "settings: AppSettings | None", "mail_sink: Any | None", "item_store: Any | None", "cred_store: Any | None"]
 outputs = ["FastAPI"]
-intent = "Assemble Phase 3 app on SQL SoR; no memory product default."
+intent = "Bind one shared Engine; pass into three stores; lifespan dispose; pass engine into build_items_router, build_users_tenant_router, and build_utils_mail_router."
 requires = []
 ensures = []
 invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]

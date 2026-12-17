@@ -4,11 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from contextlib import asynccontextmanager
+
 from fastapi import APIRouter, Depends, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm
 from pydantic import BaseModel
+from sqlalchemy import Engine
 
+import impl.substrate.compose_runtime.substrate_engine_bind.substrate_engine_bind as substrate_engine_bind
 import spaces.conn_edge_public_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
 import spaces.conn_edge_public_edge_admin.impl.transport.bridge_edge_admin_dispatch.bridge_edge_admin_dispatch as bridge_edge_admin_dispatch
 import spaces.conn_edge_public_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
@@ -70,20 +74,33 @@ def _notify():
 def _edge_admin():
     return bridge_edge_admin_dispatch
 
-def new_store() -> Any:
-    """t_init: mint SQL principal store via directory connector."""
-    return _directory().dispatch({"routing_key": "new_store"})["store"]
+def new_store(engine: Engine) -> Any:
+    """t_init: mint SQL principal store via directory connector with shared engine."""
+    return _directory().dispatch(
+        {"routing_key": "new_store", "engine": engine}
+    )["store"]
 
-def new_credential_store() -> Any:
-    """t_init: mint SQL credential store via identity connector."""
-    return _identity().dispatch({"routing_key": "new_credential_store"})["store"]
+def new_credential_store(engine: Engine) -> Any:
+    """t_init: mint SQL credential store via identity connector with shared engine."""
+    return _identity().dispatch(
+        {"routing_key": "new_credential_store", "engine": engine}
+    )["store"]
+
+def new_item_store(engine: Engine) -> Any:
+    return bridge_workspace_dispatch.dispatch(
+        {"routing_key": "new_store", "engine": engine}
+    )["store"]
 
 def build_login_router(
     store: Any,
     settings: AppSettings,
     mail_sink: Any = None,
     cred_store: Any = None,
+    engine: Engine | None = None,
 ) -> APIRouter:
+    import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
+
+    eng = engine or getattr(store, "_engine", None)
     identity = bridge_identity_dispatch.dispatch
     directory = bridge_directory_dispatch.dispatch
     notify = bridge_notify_dispatch.dispatch
@@ -92,6 +109,17 @@ def build_login_router(
         tokenUrl=f"{settings.api_v1_str}/login/access-token"
     )
     creds = cred_store if cred_store is not None else store
+
+    def _fetch_by_id(principal_id: str) -> dict[str, Any] | None:
+        with session_scope.SqlAlchemyUnitOfWork(eng) as uow:
+            return directory(
+                {
+                    "routing_key": "fetch_by_id",
+                    "principal_id": principal_id,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
 
     def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
         subject = identity(
@@ -103,9 +131,7 @@ def build_login_router(
         )["subject"]
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
-        principal = directory(
-            {"routing_key": "fetch_by_id", "principal_id": subject, "store": store}
-        )["principal"]
+        principal = _fetch_by_id(subject)
         if principal is None:
             raise HTTPException(status_code=404, detail="User not found")
         if not principal["is_active"]:
@@ -122,6 +148,7 @@ def build_login_router(
                 "email": form_data.username,
                 "password": form_data.password,
                 "store": creds,
+                "engine": eng,
             }
         )
         if not checked["ok"] or checked["ref"] is None:
@@ -129,13 +156,7 @@ def build_login_router(
                 status_code=400, detail="Incorrect email or password"
             )
         ref = checked["ref"]
-        principal = directory(
-            {
-                "routing_key": "fetch_by_id",
-                "principal_id": ref["principal_id"],
-                "store": store,
-            }
-        )["principal"]
+        principal = _fetch_by_id(ref["principal_id"])
         if principal is None or not principal["is_active"]:
             raise HTTPException(status_code=400, detail="Inactive user")
         token = identity(
@@ -154,9 +175,15 @@ def build_login_router(
 
     @router.post("/password-recovery/{email}", response_model=Message)
     def recover_password(email: str) -> Message:
-        principal = directory(
-            {"routing_key": "fetch_by_email", "email": email, "store": store}
-        )["principal"]
+        with session_scope.SqlAlchemyUnitOfWork(eng) as uow:
+            principal = directory(
+                {
+                    "routing_key": "fetch_by_email",
+                    "email": email,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
         if principal is not None:
             token = identity(
                 {
@@ -203,9 +230,15 @@ def build_login_router(
         )["email"]
         if not email:
             raise HTTPException(status_code=400, detail="Invalid token")
-        principal = directory(
-            {"routing_key": "fetch_by_email", "email": email, "store": store}
-        )["principal"]
+        with session_scope.SqlAlchemyUnitOfWork(eng) as uow:
+            principal = directory(
+                {
+                    "routing_key": "fetch_by_email",
+                    "email": email,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
         if principal is None:
             raise HTTPException(status_code=400, detail="Invalid token")
         if not principal["is_active"]:
@@ -216,14 +249,12 @@ def build_login_router(
                 "principal_id": principal["id"],
                 "new_password": body.new_password,
                 "store": creds,
+                "engine": eng,
             }
         )
         return Message(message="Password updated successfully")
 
     return router
-
-def new_item_store() -> Any:
-    return bridge_workspace_dispatch.dispatch({"routing_key": "new_store"})["store"]
 
 def create_phase3a_app(
     store: Any | None = None,
@@ -232,13 +263,27 @@ def create_phase3a_app(
     item_store: Any | None = None,
     cred_store: Any | None = None,
 ) -> FastAPI:
-    store = store if store is not None else new_store()
-    cred_store = cred_store if cred_store is not None else new_credential_store()
-    item_store = item_store if item_store is not None else new_item_store()
+    if store is not None and cred_store is not None and item_store is not None:
+        engine = store._engine
+    else:
+        engine = substrate_engine_bind.require_shared_engine()
+        store = store if store is not None else new_store(engine)
+        cred_store = (
+            cred_store if cred_store is not None else new_credential_store(engine)
+        )
+        item_store = item_store if item_store is not None else new_item_store(engine)
     if settings is None:
         settings = _settings_mod().load_settings()
     prefix = settings.api_v1_str
-    app = FastAPI(title=settings.project_name)
+
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        yield
+        eng = getattr(app.state, "engine", None)
+        if eng is not None:
+            substrate_engine_bind.dispose_engine(eng)
+
+    app = FastAPI(title=settings.project_name, lifespan=lifespan)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=list(settings.cors_origins),
@@ -246,20 +291,23 @@ def create_phase3a_app(
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    app.state.engine = engine
     app.state.store = store
     app.state.cred_store = cred_store
     app.state.item_store = item_store
     app.state.settings = settings
     app.state.mail_sink = mail_sink
     app.include_router(
-        build_login_router(store, settings, mail_sink, cred_store=cred_store),
+        build_login_router(
+            store, settings, mail_sink, cred_store=cred_store, engine=engine
+        ),
         prefix=prefix,
     )
 
     app.include_router(health.build_health_router(), prefix=prefix)
 
     app.include_router(
-        utils_mail.build_utils_mail_router(store, settings, mail_sink),
+        utils_mail.build_utils_mail_router(store, settings, mail_sink, engine=engine),
         prefix=prefix,
     )
 
@@ -276,7 +324,7 @@ def create_phase3a_app(
     # Tenant /users before admin /users so /me is not captured by /{user_id}.
     app.include_router(
         users_tenant.build_users_tenant_router(
-            store, settings, cred_store=cred_store
+            store, settings, cred_store=cred_store, engine=engine
         ),
         prefix=prefix,
     )
@@ -294,7 +342,8 @@ def create_phase3a_app(
     app.include_router(users_admin_router, prefix=prefix)
 
     app.include_router(
-        items.build_items_router(item_store, store, settings), prefix=prefix
+        items.build_items_router(item_store, store, settings, engine),
+        prefix=prefix,
     )
 
     static_admin.mount_admin_spa(app)

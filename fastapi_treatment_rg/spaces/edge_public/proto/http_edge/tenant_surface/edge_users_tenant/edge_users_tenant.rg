@@ -30,11 +30,17 @@ source_kind = "EXTERNAL"
 bond_id = "NONE"
 reason = "HTTP adapter."
 
+[[allowed_imports]]
+target = "impl/substrate/compose_runtime/substrate_session_scope/"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Opaque UnitOfWork for request-scoped get_uow Depends."
+
 [[interfaces]]
 symbol = "build_users_tenant_router"
-inputs = ["store: Any", "settings: Any"]
+inputs = ["store: Any", "settings: Any", "cred_store: Any | None", "engine: Engine"]
 outputs = ["APIRouter"]
-intent = "Mount /users/me*, /users/signup baseline parity."
+intent = "Mount /users/me*, /users/signup; one Depends(get_uow) shared by get_current_user and mutating handlers; directory payloads carry uow; omit request uow on Argon2 identity verify/apply/register."
 requires = []
 ensures = []
 invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]

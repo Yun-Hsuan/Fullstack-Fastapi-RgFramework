@@ -1,0 +1,31 @@
+=== treatment items_list ===
+principal	SELECT s_directory.principal.id, s_directory.principal.email, s_directory.principal.is_active, s_directory.principal.is_superuser, s_directory.principal.full_name, s_directory.principal.created_at 
+FROM s_directory.principal 
+WHERE s_directory.principal.id = %(pk_1)s::VARCHAR
+item	SELECT s_workspace.item.id, s_workspace.item.title, s_workspace.item.description, s_workspace.item.owner_id, s_workspace.item.created_at 
+FROM s_workspace.item ORDER BY s_workspace.item.created_at DESC
+=== treatment items_get ===
+principal	SELECT s_directory.principal.id, s_directory.principal.email, s_directory.principal.is_active, s_directory.principal.is_superuser, s_directory.principal.full_name, s_directory.principal.created_at 
+FROM s_directory.principal 
+WHERE s_directory.principal.id = %(pk_1)s::VARCHAR
+item	SELECT s_workspace.item.id, s_workspace.item.title, s_workspace.item.description, s_workspace.item.owner_id, s_workspace.item.created_at 
+FROM s_workspace.item 
+WHERE s_workspace.item.id = %(pk_1)s::VARCHAR
+=== baseline items_list ===
+baseline	SELECT "user".email, "user".is_active, "user".is_superuser, "user".full_name, "user".id, "user".hashed_password, "user".created_at 
+FROM "user" 
+WHERE "user".id = %(pk_1)s::UUID
+baseline	SELECT count(*) AS count_1 
+FROM item 
+WHERE item.owner_id = %(owner_id_1)s::UUID
+baseline	SELECT item.title, item.description, item.id, item.created_at, item.owner_id 
+FROM item 
+WHERE item.owner_id = %(owner_id_1)s::UUID ORDER BY item.created_at DESC 
+ LIMIT %(param_1)s::INTEGER OFFSET %(param_2)s::INTEGER
+=== baseline items_get ===
+baseline	SELECT "user".email, "user".is_active, "user".is_superuser, "user".full_name, "user".id, "user".hashed_password, "user".created_at 
+FROM "user" 
+WHERE "user".id = %(pk_1)s::UUID
+baseline	SELECT item.title, item.description, item.id, item.created_at, item.owner_id 
+FROM item 
+WHERE item.id = %(pk_1)s::UUID

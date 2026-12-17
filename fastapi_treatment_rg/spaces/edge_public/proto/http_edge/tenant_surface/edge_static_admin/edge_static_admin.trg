@@ -18,22 +18,22 @@ bond_id = "LOCAL"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_static_admin/edge_static_admin.py"
-target_start_line = 42
-target_end_line = 52
+target_start_line = 26
+target_end_line = 37
 
 [[edges]]
 edge_id = "e002"
 caller_symbol = "admin_dist_dir"
 caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_static_admin/edge_static_admin.py"
-caller_line = 27
+caller_line = 20
 callee_symbol = "admin_dist_dir"
 callee_site = "edge_static_admin"
 bond_id = "LOCAL"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_static_admin/edge_static_admin.py"
-target_start_line = 36
-target_end_line = 39
+target_start_line = 20
+target_end_line = 25
 
 [[edges]]
 edge_id = "e003"

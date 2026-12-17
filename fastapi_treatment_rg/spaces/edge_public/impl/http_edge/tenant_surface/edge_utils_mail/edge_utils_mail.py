@@ -5,16 +5,20 @@ Daylight: inline HTML vs baseline Jinja test_email.html.
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, EmailStr
+from sqlalchemy import Engine
 
+import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
 import spaces.conn_edge_public_access.impl.transport.bridge_access_dispatch.bridge_access_dispatch as bridge_access_dispatch
 import spaces.conn_edge_public_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
 import spaces.conn_edge_public_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
 import spaces.conn_edge_public_notify.impl.transport.bridge_notify_dispatch.bridge_notify_dispatch as bridge_notify_dispatch
+
 
 class UserPublic(BaseModel):
     id: str
@@ -23,20 +27,26 @@ class UserPublic(BaseModel):
     is_superuser: bool
     full_name: str | None = None
 
+
 class Message(BaseModel):
     message: str
+
 
 def _identity():
     return bridge_identity_dispatch
 
+
 def _directory():
     return bridge_directory_dispatch
+
 
 def _access():
     return bridge_access_dispatch
 
+
 def _notify():
     return bridge_notify_dispatch
+
 
 def _compose_test_email(*, project_name: str, email_to: str) -> tuple[str, str]:
     subject = f"{project_name} - Test email"
@@ -46,9 +56,17 @@ def _compose_test_email(*, project_name: str, email_to: str) -> tuple[str, str]:
     )
     return subject, html
 
+
 def build_utils_mail_router(
-    user_store: Any, settings: Any, mail_sink: Any = None
+    user_store: Any,
+    settings: Any,
+    mail_sink: Any = None,
+    engine: Engine | None = None,
 ) -> APIRouter:
+    if engine is None:
+        engine = getattr(user_store, "_engine", None)
+    if engine is None:
+        raise RuntimeError("build_utils_mail_router requires engine")
     identity = bridge_identity_dispatch.dispatch
     directory = bridge_directory_dispatch.dispatch
     access = bridge_access_dispatch.dispatch
@@ -58,7 +76,17 @@ def build_utils_mail_router(
         tokenUrl=f"{getattr(settings, 'api_v1_str', '/api/v1')}/login/access-token"
     )
 
-    def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
+    def get_uow() -> Generator[session_scope.UnitOfWork, None, None]:
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            try:
+                yield uow
+            except Exception:
+                raise
+
+    def get_current_user(
+        token: str = Depends(oauth2),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
+    ) -> UserPublic:
         subject = identity(
             {
                 "routing_key": "decode_access_token",
@@ -69,7 +97,12 @@ def build_utils_mail_router(
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
         principal = directory(
-            {"routing_key": "fetch_by_id", "principal_id": subject, "store": user_store}
+            {
+                "routing_key": "fetch_by_id",
+                "principal_id": subject,
+                "store": user_store,
+                "uow": uow,
+            }
         )["principal"]
         if principal is None:
             raise HTTPException(status_code=404, detail="User not found")

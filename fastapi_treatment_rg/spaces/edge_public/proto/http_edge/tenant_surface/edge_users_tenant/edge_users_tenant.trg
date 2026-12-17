@@ -5,46 +5,18 @@ rg_ref = "spaces/edge_public/proto/http_edge/tenant_surface/edge_users_tenant/ed
 site_id = "edge_users_tenant"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:dd4d73f4832caa4988c483b6d89f7ba65b8040aec63fc04f2f782ee977b71eea"
+source_digest = "sha256:fd04dd02e54e4677b4f6c9a14396f3eea973d1d1c7dcc274a7fd20dd41ca1348"
 
 [[edges]]
 edge_id = "e001"
 caller_symbol = "build_users_tenant_router"
 caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_users_tenant/edge_users_tenant.py"
-caller_line = 43
+caller_line = 54
 callee_symbol = "build_users_tenant_router"
 callee_site = "edge_users_tenant"
 bond_id = "LOCAL"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_users_tenant/edge_users_tenant.py"
-target_start_line = 78
-target_end_line = 245
-
-[[edges]]
-edge_id = "e002"
-caller_symbol = "build_users_tenant_router"
-caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_users_tenant/edge_users_tenant.py"
-caller_line = 47
-callee_symbol = "dispatch"
-callee_site = "bridge_identity_dispatch"
-bond_id = "@S_conn_edge_public_identity"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/conn_edge_public_identity/impl/transport/bridge_identity_dispatch/bridge_identity_dispatch.py"
-target_start_line = 161
-target_end_line = 161
-
-[[edges]]
-edge_id = "e003"
-caller_symbol = "build_users_tenant_router"
-caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_users_tenant/edge_users_tenant.py"
-caller_line = 46
-callee_symbol = "dispatch"
-callee_site = "bridge_directory_dispatch"
-bond_id = "@S_conn_edge_public_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/conn_edge_public_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-target_start_line = 122
-target_end_line = 122
+target_start_line = 54
+target_end_line = 260

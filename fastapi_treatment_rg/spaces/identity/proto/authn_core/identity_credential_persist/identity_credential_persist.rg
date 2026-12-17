@@ -24,11 +24,17 @@ source_kind = "EXTERNAL"
 bond_id = "NONE"
 reason = "Engine and select helpers for SQL SoR."
 
+[[allowed_imports]]
+target = "impl/substrate/compose_runtime/substrate_session_scope/"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Opaque UnitOfWork and adapter_session for SQL SoR methods."
+
 [[interfaces]]
 symbol = "new_credential_store"
 inputs = ["engine: Engine | None"]
 outputs = ["SqlCredentialStore"]
-intent = "t_init factory for SQL credential SoR."
+intent = "t_init factory; product path receives shared Engine from composition; methods require uow."
 requires = []
 ensures = []
 invariant = []

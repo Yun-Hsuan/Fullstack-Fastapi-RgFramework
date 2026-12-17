@@ -19,4 +19,4 @@ resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/conn_edge_public_console_admin/impl/transport/bridge_edge_public_console_admin_dispatch/bridge_edge_public_console_admin_dispatch.py"
 target_start_line = 10
-target_end_line = 14
+target_end_line = 15

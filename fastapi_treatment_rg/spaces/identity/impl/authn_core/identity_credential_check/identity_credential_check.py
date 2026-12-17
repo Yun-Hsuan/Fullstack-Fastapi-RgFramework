@@ -1,19 +1,26 @@
-"""Verify email/password credentials (Phase 3A).
-
-Daylight: pbkdf2_hmac stand-in vs baseline pwdlib argon2/bcrypt.
-"""
+"""Verify email/password credentials (pwdlib Argon2+Bcrypt, baseline-aligned)."""
 
 from __future__ import annotations
 
-import hashlib
-import hmac
 from dataclasses import dataclass
 from typing import Protocol
 
+from pwdlib import PasswordHash
+from pwdlib.hashers.argon2 import Argon2Hasher
+from pwdlib.hashers.bcrypt import BcryptHasher
 
-# Argon2-shaped dummy not used; fixed pbkdf2 digest for missing-user path.
-_DUMMY_SALT = b"phase3a-dummy-salt"
-_DUMMY_HASH = hashlib.pbkdf2_hmac("sha256", b"missing-user", _DUMMY_SALT, 120000)
+password_hash = PasswordHash(
+    (
+        Argon2Hasher(),
+        BcryptHasher(),
+    )
+)
+
+# Baseline crud.DUMMY_HASH — missing-user timing posture.
+DUMMY_HASH = (
+    "$argon2id$v=19$m=65536,t=3,p=4$MjQyZWE1MzBjYjJlZTI0Yw"
+    "$YTU4NGM5ZTZmYjE2NzZlZjY0ZWY3ZGRkY2U2OWFjNjk"
+)
 
 
 @dataclass(frozen=True)
@@ -24,41 +31,49 @@ class PrincipalRef:
 
 
 class CredentialStore(Protocol):
-    def get_credential(self, email: str) -> tuple[str, str, bool] | None:
+    def get_credential(
+        self, email: str, *, uow: object | None = None
+    ) -> tuple[str, str, bool] | None:
         """Return (principal_id, hashed_password, is_active) or None."""
 
-    def set_password_hash(self, principal_id: str, hashed_password: str) -> None:
+    def set_password_hash(
+        self, principal_id: str, hashed_password: str, *, uow: object | None = None
+    ) -> None:
         """Persist updated password hash (rehash path)."""
 
 
-def hash_password(password: str, salt: bytes = b"phase3a-static-salt") -> str:
-    digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, 120000)
-    return f"pbkdf2${salt.hex()}${digest.hex()}"
+def hash_password(password: str) -> str:
+    return password_hash.hash(password)
 
 
-def _verify(plain: str, hashed: str) -> bool:
-    try:
-        kind, salt_hex, digest_hex = hashed.split("$", 2)
-    except ValueError:
-        return False
-    if kind != "pbkdf2":
-        return False
-    salt = bytes.fromhex(salt_hex)
-    expected = bytes.fromhex(digest_hex)
-    got = hashlib.pbkdf2_hmac("sha256", plain.encode("utf-8"), salt, 120000)
-    return hmac.compare_digest(got, expected)
+def verify_password(
+    plain_password: str, hashed_password: str
+) -> tuple[bool, str | None]:
+    return password_hash.verify_and_update(plain_password, hashed_password)
 
 
 def check_credentials(
-    email: str, password: str, store: CredentialStore
-) -> PrincipalRef | None:
-    row = store.get_credential(email)
+    email: str,
+    password: str,
+    store: CredentialStore,
+    *,
+    uow: object | None = None,
+) -> tuple[PrincipalRef | None, str | None]:
+    """Return (principal_ref, updated_hash). Caller applies updated_hash in a short UoW.
+
+    Password verify runs while uow may still be open for the get; callers that must
+    not hold UoW across Argon2 should load the hash under a short UoW, then call
+    verify_password separately. Login edge uses bridge-level short TX for rehash.
+    """
+    row = store.get_credential(email, uow=uow)
     if not row:
-        _verify(password, f"pbkdf2${_DUMMY_SALT.hex()}${_DUMMY_HASH.hex()}")
-        return None
+        verify_password(password, DUMMY_HASH)
+        return None, None
     principal_id, hashed_password, is_active = row
-    if not _verify(password, hashed_password):
-        return None
-    return PrincipalRef(
-        principal_id=principal_id, email=email, is_active=is_active
+    verified, updated_password_hash = verify_password(password, hashed_password)
+    if not verified:
+        return None, None
+    return (
+        PrincipalRef(principal_id=principal_id, email=email, is_active=is_active),
+        updated_password_hash,
     )

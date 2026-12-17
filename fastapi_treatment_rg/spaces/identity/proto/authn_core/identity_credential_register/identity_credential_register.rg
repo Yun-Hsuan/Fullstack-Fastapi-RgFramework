@@ -13,16 +13,37 @@ aggregate = "credential"
 action = "register"
 
 [[allowed_imports]]
-target = "hashlib"
+target = "pwdlib"
 source_kind = "EXTERNAL"
 bond_id = "NONE"
-reason = "pbkdf2 daylight hasher (same as 3A)."
+reason = "PasswordHash facade for hash and verify_and_update."
+
+[[allowed_imports]]
+target = "pwdlib.hashers.argon2"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Argon2Hasher primary hasher matching baseline."
+
+[[allowed_imports]]
+target = "pwdlib.hashers.bcrypt"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "BcryptHasher legacy verify path matching baseline."
+
+[[interfaces]]
+symbol = "hash_password"
+inputs = ["password: str"]
+outputs = ["str"]
+intent = "Hash a password with pwdlib Argon2+Bcrypt (connector-facing export)."
+requires = []
+ensures = []
+invariant = []
 
 [[interfaces]]
 symbol = "register_credential"
 inputs = ["store: CredentialStore", "principal_id: str", "password: str"]
 outputs = ["ok: bool"]
-intent = "Hash and store credential for principal. Daylight: pbkdf2 vs baseline pwdlib."
+intent = "Hash and store credential for principal."
 requires = []
 ensures = []
 invariant = []
@@ -44,7 +65,7 @@ space_complexity = "O(1)"
 [memory_and_effects]
 memory_policy = "BOUNDED_DYNAMIC"
 ownership_model = "VALUE_COPY"
-global_state = "FORBIDDEN"
+global_state = "SCOPED_SINGLETON_EXPLICIT"
 mutation = "OWNED_STATE_MUTATION"
 ambient_io = "NONE"
 banned_ast = []

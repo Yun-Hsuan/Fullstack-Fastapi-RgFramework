@@ -6,6 +6,7 @@ import os
 
 from sqlalchemy import create_engine
 
+import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
 import spaces.conn_identity_directory.impl.transport.bridge_identity_directory_dispatch.bridge_identity_directory_dispatch as bridge_identity_directory_dispatch
 import spaces.directory.impl.principal_dir.directory_principal_persist.directory_principal_persist as directory_principal_persist
 
@@ -39,23 +40,24 @@ def seed_first_superuser() -> str:
     creds = bridge.dispatch(
         {"routing_key": "new_credential_store", "engine": eng}
     )["store"]
-    existing = principals.get_by_email(email)
-    if existing is None:
-        created = principals.create_profile(
-            email=email,
-            full_name="Admin",
-            is_active=True,
-            is_superuser=True,
-        )
-        if created == "conflict":
-            row = principals.get_by_email(email)
-            assert row is not None
-            principal_id = row.id
+    with session_scope.SqlAlchemyUnitOfWork(eng) as uow:
+        existing = principals.get_by_email(email, uow=uow)
+        if existing is None:
+            created = principals.create_profile(
+                email=email,
+                full_name="Admin",
+                is_active=True,
+                is_superuser=True,
+                uow=uow,
+            )
+            if created == "conflict":
+                row = principals.get_by_email(email, uow=uow)
+                assert row is not None
+                principal_id = row.id
+            else:
+                principal_id = created.id
         else:
-            principal_id = created.id
-    else:
-        principal_id = existing.id
-    # Always upsert credential so FIRST_SUPERUSER_PASSWORD wins after test seeds.
+            principal_id = existing.id
     hashed = bridge.dispatch(
         {"routing_key": "hash_password", "password": password}
     )["hashed_password"]
@@ -63,6 +65,7 @@ def seed_first_superuser() -> str:
         {
             "routing_key": "upsert_credential",
             "store": creds,
+            "engine": eng,
             "principal_id": principal_id,
             "email": email,
             "hashed_password": hashed,

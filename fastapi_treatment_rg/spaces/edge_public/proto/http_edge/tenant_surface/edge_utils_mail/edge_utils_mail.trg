@@ -5,74 +5,18 @@ rg_ref = "spaces/edge_public/proto/http_edge/tenant_surface/edge_utils_mail/edge
 site_id = "edge_utils_mail"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:38b1ed2fd14be503656f43f13dc9ea14fb1b1de657e84aacfc890110a7f2c774"
+source_digest = "sha256:52329fb1446078a332ba35fe9b94f4039e2be29419df9ebd2960f60f0ac38a6a"
 
 [[edges]]
 edge_id = "e001"
 caller_symbol = "build_utils_mail_router"
 caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_utils_mail/edge_utils_mail.py"
-caller_line = 49
+caller_line = 60
 callee_symbol = "build_utils_mail_router"
 callee_site = "edge_utils_mail"
 bond_id = "LOCAL"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_utils_mail/edge_utils_mail.py"
-target_start_line = 88
-target_end_line = 169
-
-[[edges]]
-edge_id = "e002"
-caller_symbol = "build_utils_mail_router"
-caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_utils_mail/edge_utils_mail.py"
-caller_line = 55
-callee_symbol = "dispatch"
-callee_site = "bridge_identity_dispatch"
-bond_id = "@S_conn_edge_public_identity"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/conn_edge_public_identity/impl/transport/bridge_identity_dispatch/bridge_identity_dispatch.py"
-target_start_line = 161
-target_end_line = 161
-
-[[edges]]
-edge_id = "e003"
-caller_symbol = "build_utils_mail_router"
-caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_utils_mail/edge_utils_mail.py"
-caller_line = 54
-callee_symbol = "dispatch"
-callee_site = "bridge_directory_dispatch"
-bond_id = "@S_conn_edge_public_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/conn_edge_public_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-target_start_line = 122
-target_end_line = 122
-
-[[edges]]
-edge_id = "e004"
-caller_symbol = "build_utils_mail_router"
-caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_utils_mail/edge_utils_mail.py"
-caller_line = 53
-callee_symbol = "dispatch"
-callee_site = "bridge_access_dispatch"
-bond_id = "@S_conn_edge_public_access"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/conn_edge_public_access/impl/transport/bridge_access_dispatch/bridge_access_dispatch.py"
-target_start_line = 59
-target_end_line = 59
-
-[[edges]]
-edge_id = "e005"
-caller_symbol = "build_utils_mail_router"
-caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_utils_mail/edge_utils_mail.py"
-caller_line = 52
-callee_symbol = "dispatch"
-callee_site = "bridge_notify_dispatch"
-bond_id = "@S_conn_edge_public_notify"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/conn_edge_public_notify/impl/transport/bridge_notify_dispatch/bridge_notify_dispatch.py"
-target_start_line = 65
-target_end_line = 65
+target_start_line = 60
+target_end_line = 152

@@ -31,9 +31,9 @@ class UserRecord:
 
 
 class PrincipalStore(Protocol):
-    def get_by_email(self, email: str) -> PrincipalPublic | None: ...
+    def get_by_email(self, email: str, *, uow: object | None = None) -> PrincipalPublic | None: ...
 
-    def get_by_id(self, principal_id: str) -> PrincipalPublic | None: ...
+    def get_by_id(self, principal_id: str, *, uow: object | None = None) -> PrincipalPublic | None: ...
 
 
 @dataclass
@@ -43,24 +43,24 @@ class PlatformMemory:
     by_email: dict[str, UserRecord] = field(default_factory=dict)
     by_id: dict[str, UserRecord] = field(default_factory=dict)
 
-    def get_credential(self, email: str) -> tuple[str, str, bool] | None:
+    def get_credential(self, email: str, *, uow: object | None = None) -> tuple[str, str, bool] | None:
         row = self.by_email.get(email)
         if row is None:
             return None
         return row.id, row.hashed_password, row.is_active
 
-    def get_credential_by_id(self, principal_id: str) -> tuple[str, str] | None:
+    def get_credential_by_id(self, principal_id: str, *, uow: object | None = None) -> tuple[str, str] | None:
         row = self.by_id.get(principal_id)
         if row is None:
             return None
         return row.id, row.hashed_password
 
-    def set_password_hash(self, principal_id: str, hashed_password: str) -> None:
+    def set_password_hash(self, principal_id: str, hashed_password: str, *, uow: object | None = None) -> None:
         row = self.by_id[principal_id]
         row.hashed_password = hashed_password
 
     def upsert_credential(
-        self, principal_id: str, email: str, hashed_password: str
+        self, principal_id: str, email: str, hashed_password: str, *, uow: object | None = None
     ) -> None:
         row = self.by_id.get(principal_id)
         if row is None:
@@ -71,7 +71,7 @@ class PlatformMemory:
             self.by_email[email] = row
         row.hashed_password = hashed_password
 
-    def update_email(self, principal_id: str, email: str) -> None:
+    def update_email(self, principal_id: str, email: str, *, uow: object | None = None) -> None:
         row = self.by_id.get(principal_id)
         if row is None:
             return
@@ -80,11 +80,11 @@ class PlatformMemory:
             row.email = email
             self.by_email[email] = row
 
-    def delete_credential(self, principal_id: str) -> bool:
+    def delete_credential(self, principal_id: str, *, uow: object | None = None) -> bool:
         # Memory co-hosts facets; credential delete is a no-op until profile delete.
         return principal_id in self.by_id
 
-    def get_by_email(self, email: str) -> PrincipalPublic | None:
+    def get_by_email(self, email: str, *, uow: object | None = None) -> PrincipalPublic | None:
         row = self.by_email.get(email)
         if row is None:
             return None
@@ -96,7 +96,7 @@ class PlatformMemory:
             full_name=row.full_name,
         )
 
-    def get_by_id(self, principal_id: str) -> PrincipalPublic | None:
+    def get_by_id(self, principal_id: str, *, uow: object | None = None) -> PrincipalPublic | None:
         row = self.by_id.get(principal_id)
         if row is None:
             return None
@@ -108,7 +108,7 @@ class PlatformMemory:
             full_name=row.full_name,
         )
 
-    def list_rows(self, skip: int, limit: int) -> tuple[list[PrincipalPublic], int]:
+    def list_rows(self, skip: int, limit: int, *, uow: object | None = None) -> tuple[list[PrincipalPublic], int]:
         rows = sorted(self.by_id.values(), key=lambda r: r.created_at, reverse=True)
         count = len(rows)
         sliced = rows[skip : skip + limit]
@@ -135,7 +135,9 @@ class PlatformMemory:
         is_superuser: bool,
         hashed_password: str,
         principal_id: str | None = None,
+        uow: object | None = None,
     ) -> PrincipalPublic | str:
+        del uow
         if email in self.by_email:
             return "conflict"
         pid = principal_id or str(uuid4())
@@ -157,7 +159,7 @@ class PlatformMemory:
             full_name=rec.full_name,
         )
 
-    def update_profile(self, principal_id: str, patch: dict) -> PrincipalPublic | str:
+    def update_profile(self, principal_id: str, patch: dict, *, uow: object | None = None) -> PrincipalPublic | str:
         row = self.by_id.get(principal_id)
         if row is None:
             return "not_found"
@@ -186,7 +188,7 @@ class PlatformMemory:
             full_name=row.full_name,
         )
 
-    def delete_profile(self, principal_id: str) -> bool:
+    def delete_profile(self, principal_id: str, *, uow: object | None = None) -> bool:
         row = self.by_id.pop(principal_id, None)
         if row is None:
             return False
@@ -198,12 +200,12 @@ class PlatformMemory:
         self.by_id[record.id] = record
 
 
-def fetch_by_email(email: str, store: PrincipalStore) -> PrincipalPublic | None:
-    return store.get_by_email(email)
+def fetch_by_email(email: str, store: PrincipalStore, *, uow: object | None = None) -> PrincipalPublic | None:
+    return store.get_by_email(email, uow=uow)
 
 
-def fetch_by_id(principal_id: str, store: PrincipalStore) -> PrincipalPublic | None:
-    return store.get_by_id(principal_id)
+def fetch_by_id(principal_id: str, store: PrincipalStore, *, uow: object | None = None) -> PrincipalPublic | None:
+    return store.get_by_id(principal_id, uow=uow)
 
 
 def new_platform_memory() -> PlatformMemory:

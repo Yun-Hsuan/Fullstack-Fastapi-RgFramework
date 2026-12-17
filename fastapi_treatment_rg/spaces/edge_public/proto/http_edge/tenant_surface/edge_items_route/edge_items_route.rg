@@ -36,11 +36,17 @@ source_kind = "EXTERNAL"
 bond_id = "NONE"
 reason = "HTTP adapter."
 
+[[allowed_imports]]
+target = "impl/substrate/compose_runtime/substrate_session_scope/"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Opaque UnitOfWork for request-scoped get_uow Depends."
+
 [[interfaces]]
 symbol = "build_items_router"
-inputs = ["item_store: Any", "user_store: Any", "settings: Any"]
+inputs = ["item_store: Any", "user_store: Any", "settings: Any", "engine: Engine"]
 outputs = ["APIRouter"]
-intent = "Mount baseline /items CRUD with owner_id create and filter."
+intent = "Mount baseline /items CRUD; one Depends(get_uow) shared by get_current_user and handlers; payload.uow opaque; mark_dirty commit policy."
 requires = []
 ensures = []
 invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]

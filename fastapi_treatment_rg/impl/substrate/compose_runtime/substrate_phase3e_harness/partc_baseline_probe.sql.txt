@@ -1,0 +1,18 @@
+=== baseline items_list ===
+baseline	SELECT "user".email, "user".is_active, "user".is_superuser, "user".full_name, "user".id, "user".hashed_password, "user".created_at 
+FROM "user" 
+WHERE "user".id = %(pk_1)s::UUID
+baseline	SELECT count(*) AS count_1 
+FROM item 
+WHERE item.owner_id = %(owner_id_1)s::UUID
+baseline	SELECT item.title, item.description, item.id, item.created_at, item.owner_id 
+FROM item 
+WHERE item.owner_id = %(owner_id_1)s::UUID ORDER BY item.created_at DESC 
+ LIMIT %(param_1)s::INTEGER OFFSET %(param_2)s::INTEGER
+=== baseline items_get ===
+baseline	SELECT "user".email, "user".is_active, "user".is_superuser, "user".full_name, "user".id, "user".hashed_password, "user".created_at 
+FROM "user" 
+WHERE "user".id = %(pk_1)s::UUID
+baseline	SELECT item.title, item.description, item.id, item.created_at, item.owner_id 
+FROM item 
+WHERE item.id = %(pk_1)s::UUID

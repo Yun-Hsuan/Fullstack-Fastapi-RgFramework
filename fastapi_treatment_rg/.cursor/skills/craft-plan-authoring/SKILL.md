@@ -111,6 +111,7 @@ rg            .cursor/skills/rg-rg-paradigm/SKILL.md
 trg           .cursor/skills/rg-trg-paradigm/SKILL.md
 seam          .cursor/skills/craft-seam-heuristics/SKILL.md
 align         .cursor/skills/craft-baseline-alignment/SKILL.md
+sql-linear    impl/substrate/compose_runtime/substrate_session_scope/SKILL.md
 none          no skill; a reason is required
 ```
 

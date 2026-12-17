@@ -5,7 +5,7 @@ rg_ref = "spaces/directory/proto/principal_dir/directory_principal_list/director
 site_id = "directory_principal_list"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:b55ad021d9fa7b97015cd7668e4da2de38445bbbb58c0aac48d71d97c9d2e234"
+source_digest = "sha256:2ebeac9c5c7f66595a14f86827da5e09d22404b451455f0fe182c42d1a80ba56"
 
 [[edges]]
 edge_id = "e001"
@@ -19,4 +19,4 @@ resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/directory/impl/principal_dir/directory_principal_list/directory_principal_list.py"
 target_start_line = 8
-target_end_line = 10
+target_end_line = 12

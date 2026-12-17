@@ -2,12 +2,15 @@
 
 from __future__ import annotations
 
+from collections.abc import Generator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, Field
+from sqlalchemy import Engine
 
+import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
 import spaces.conn_edge_public_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
 import spaces.conn_edge_public_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
 import spaces.conn_edge_public_workspace.impl.transport.bridge_workspace_dispatch.bridge_workspace_dispatch as bridge_workspace_dispatch
@@ -41,18 +44,13 @@ class ItemsPublic(BaseModel):
 class Message(BaseModel):
     message: str
 
-def _identity():
-    return bridge_identity_dispatch
-
-def _directory():
-    return bridge_directory_dispatch
-
-def _workspace():
-    return bridge_workspace_dispatch
-
 def build_items_router(
-    item_store: Any, user_store: Any, settings: Any
+    item_store: Any, user_store: Any, settings: Any, engine: Engine | None = None
 ) -> APIRouter:
+    if engine is None:
+        engine = getattr(item_store, "_engine", None)
+    if engine is None:
+        raise RuntimeError("build_items_router requires engine")
     identity = bridge_identity_dispatch.dispatch
     directory = bridge_directory_dispatch.dispatch
     workspace = bridge_workspace_dispatch.dispatch
@@ -61,7 +59,17 @@ def build_items_router(
         tokenUrl=f"{getattr(settings, 'api_v1_str', '/api/v1')}/login/access-token"
     )
 
-    def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
+    def get_uow() -> Generator[session_scope.UnitOfWork, None, None]:
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            try:
+                yield uow
+            except Exception:
+                raise
+
+    def get_current_user(
+        token: str = Depends(oauth2),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
+    ) -> UserPublic:
         subject = identity(
             {
                 "routing_key": "decode_access_token",
@@ -72,7 +80,12 @@ def build_items_router(
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
         principal = directory(
-            {"routing_key": "fetch_by_id", "principal_id": subject, "store": user_store}
+            {
+                "routing_key": "fetch_by_id",
+                "principal_id": subject,
+                "store": user_store,
+                "uow": uow,
+            }
         )["principal"]
         if principal is None:
             raise HTTPException(status_code=404, detail="User not found")
@@ -83,6 +96,7 @@ def build_items_router(
     @router.get("/", response_model=ItemsPublic)
     def read_items(
         current_user: UserPublic = Depends(get_current_user),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
         skip: int = 0,
         limit: int = 100,
     ) -> ItemsPublic:
@@ -94,6 +108,7 @@ def build_items_router(
                 "is_superuser": current_user.is_superuser,
                 "skip": skip,
                 "limit": limit,
+                "uow": uow,
             }
         )
         return ItemsPublic(
@@ -105,6 +120,7 @@ def build_items_router(
     def read_item(
         id: str,
         current_user: UserPublic = Depends(get_current_user),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
     ) -> ItemPublic:
         result = workspace(
             {
@@ -113,6 +129,7 @@ def build_items_router(
                 "item_id": id,
                 "caller_id": current_user.id,
                 "is_superuser": current_user.is_superuser,
+                "uow": uow,
             }
         )
         if result["status"] == "not_found":
@@ -125,6 +142,7 @@ def build_items_router(
     def create_item(
         item_in: ItemCreate,
         current_user: UserPublic = Depends(get_current_user),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
     ) -> ItemPublic:
         created = workspace(
             {
@@ -133,6 +151,7 @@ def build_items_router(
                 "owner_id": current_user.id,
                 "title": item_in.title,
                 "description": item_in.description,
+                "uow": uow,
             }
         )
         return ItemPublic(**created["item"])
@@ -142,6 +161,7 @@ def build_items_router(
         id: str,
         item_in: ItemUpdate,
         current_user: UserPublic = Depends(get_current_user),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
     ) -> ItemPublic:
         result = workspace(
             {
@@ -151,6 +171,7 @@ def build_items_router(
                 "caller_id": current_user.id,
                 "is_superuser": current_user.is_superuser,
                 "patch": item_in.model_dump(exclude_unset=True),
+                "uow": uow,
             }
         )
         if result["status"] == "not_found":
@@ -163,6 +184,7 @@ def build_items_router(
     def delete_item(
         id: str,
         current_user: UserPublic = Depends(get_current_user),
+        uow: session_scope.UnitOfWork = Depends(get_uow),
     ) -> Message:
         result = workspace(
             {
@@ -171,6 +193,7 @@ def build_items_router(
                 "item_id": id,
                 "caller_id": current_user.id,
                 "is_superuser": current_user.is_superuser,
+                "uow": uow,
             }
         )
         if result["status"] == "not_found":

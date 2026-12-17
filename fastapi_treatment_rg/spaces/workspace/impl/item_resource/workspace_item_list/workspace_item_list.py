@@ -41,8 +41,15 @@ class ItemMemory:
         )
 
     def list_rows(
-        self, *, caller_id: str, is_superuser: bool, skip: int, limit: int
+        self,
+        *,
+        caller_id: str,
+        is_superuser: bool,
+        skip: int,
+        limit: int,
+        uow: object | None = None,
     ) -> tuple[list[ItemPublic], int]:
+        del uow
         rows = sorted(self.by_id.values(), key=lambda r: r.created_at, reverse=True)
         if not is_superuser:
             rows = [r for r in rows if r.owner_id == caller_id]
@@ -50,12 +57,19 @@ class ItemMemory:
         sliced = rows[skip : skip + limit]
         return [self.to_public(r) for r in sliced], count
 
-    def get(self, item_id: str) -> ItemRecord | None:
+    def get(self, item_id: str, *, uow: object | None = None) -> ItemRecord | None:
+        del uow
         return self.by_id.get(item_id)
 
     def create(
-        self, *, owner_id: str, title: str, description: str | None
+        self,
+        *,
+        owner_id: str,
+        title: str,
+        description: str | None,
+        uow: object | None = None,
     ) -> ItemPublic:
+        del uow
         rec = ItemRecord(
             id=str(uuid4()),
             title=title,
@@ -66,8 +80,9 @@ class ItemMemory:
         return self.to_public(rec)
 
     def update(
-        self, item_id: str, patch: dict
+        self, item_id: str, patch: dict, *, uow: object | None = None
     ) -> ItemPublic | None:
+        del uow
         row = self.by_id.get(item_id)
         if row is None:
             return None
@@ -77,10 +92,12 @@ class ItemMemory:
             row.description = patch["description"]
         return self.to_public(row)
 
-    def delete(self, item_id: str) -> bool:
+    def delete(self, item_id: str, *, uow: object | None = None) -> bool:
+        del uow
         return self.by_id.pop(item_id, None) is not None
 
-    def delete_by_owner(self, owner_id: str) -> int:
+    def delete_by_owner(self, owner_id: str, *, uow: object | None = None) -> int:
+        del uow
         victims = [i for i, r in self.by_id.items() if r.owner_id == owner_id]
         for i in victims:
             del self.by_id[i]
@@ -98,10 +115,12 @@ def list_items(
     is_superuser: bool,
     skip: int = 0,
     limit: int = 100,
+    uow: object | None = None,
 ) -> tuple[list[ItemPublic], int]:
     return store.list_rows(
         caller_id=caller_id,
         is_superuser=is_superuser,
         skip=skip,
         limit=limit,
+        uow=uow,
     )

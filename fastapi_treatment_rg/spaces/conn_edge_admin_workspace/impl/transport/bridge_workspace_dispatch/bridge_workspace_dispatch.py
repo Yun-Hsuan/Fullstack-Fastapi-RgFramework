@@ -1,4 +1,4 @@
-"""CONNECTOR_SPACE forwarder: edge_public <-> workspace."""
+"""CONNECTOR_SPACE forwarder: edge_admin <-> workspace."""
 
 from __future__ import annotations
 
@@ -30,6 +30,7 @@ def _bind() -> dict[str, Any]:
             is_superuser=payload["is_superuser"],
             skip=payload.get("skip", 0),
             limit=payload.get("limit", 100),
+            uow=payload.get("uow"),
         )
         return {"data": [_public(row) for row in rows], "count": count}
 
@@ -39,6 +40,7 @@ def _bind() -> dict[str, Any]:
             item_id=payload["item_id"],
             caller_id=payload["caller_id"],
             is_superuser=payload["is_superuser"],
+            uow=payload.get("uow"),
         )
         if result in ("not_found", "forbidden"):
             return {"status": result, "item": None}
@@ -50,6 +52,7 @@ def _bind() -> dict[str, Any]:
             owner_id=payload["owner_id"],
             title=payload["title"],
             description=payload.get("description"),
+            uow=payload.get("uow"),
         )
         return {"item": _public(item)}
 
@@ -60,6 +63,7 @@ def _bind() -> dict[str, Any]:
             caller_id=payload["caller_id"],
             is_superuser=payload["is_superuser"],
             patch=payload.get("patch", {}),
+            uow=payload.get("uow"),
         )
         if result in ("not_found", "forbidden"):
             return {"status": result, "item": None}
@@ -71,12 +75,13 @@ def _bind() -> dict[str, Any]:
             item_id=payload["item_id"],
             caller_id=payload["caller_id"],
             is_superuser=payload["is_superuser"],
+            uow=payload.get("uow"),
         )
         return {"status": result}
 
     def delete_by_owner(payload: dict[str, Any]) -> dict[str, Any]:
         deleted = writer.delete_by_owner(
-            payload["store"], owner_id=payload["owner_id"]
+            payload["store"], owner_id=payload["owner_id"], uow=payload.get("uow")
         )
         return {"deleted_count": deleted}
 

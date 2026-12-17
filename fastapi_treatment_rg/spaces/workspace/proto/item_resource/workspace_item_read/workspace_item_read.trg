@@ -5,7 +5,7 @@ rg_ref = "spaces/workspace/proto/item_resource/workspace_item_read/workspace_ite
 site_id = "workspace_item_read"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:3c540654778ff06f7c55c3359d2d5885cc204209da4e238a19149a3183196894"
+source_digest = "sha256:cc4aa9f2d2cfe28e77cff59d2016c1c98a1899c4ad63b6d85d33fd250ba42e52"
 
 [[edges]]
 edge_id = "e001"
@@ -19,4 +19,4 @@ resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/workspace/impl/item_resource/workspace_item_read/workspace_item_read.py"
 target_start_line = 8
-target_end_line = 21
+target_end_line = 22

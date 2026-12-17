@@ -4,12 +4,18 @@ from __future__ import annotations
 
 from typing import Any
 
+import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
 import spaces.identity.impl.authn_core.identity_credential_check.identity_credential_check as check
 import spaces.identity.impl.authn_core.identity_token_mint.identity_token_mint as mint
 import spaces.identity.impl.authn_core.identity_password_apply.identity_password_apply as password
 import spaces.identity.impl.authn_core.identity_credential_persist.identity_credential_persist as persist
 import spaces.identity.impl.authn_core.identity_recovery_flow.identity_recovery_flow as recovery
 import spaces.identity.impl.authn_core.identity_credential_register.identity_credential_register as register
+
+
+def _engine_of(store: Any, payload: dict[str, Any]) -> Any:
+    return payload.get("engine") or getattr(store, "_engine", None)
+
 
 def _bind() -> dict[str, Any]:
     """t_init: path-keyed peers for identity routing keys."""
@@ -18,26 +24,50 @@ def _bind() -> dict[str, Any]:
 
     def delete_credential(payload: dict[str, Any]) -> dict[str, Any]:
         store = payload["store"]
-        ok = store.delete_credential(payload["principal_id"])
+        uow = payload.get("uow")
+        if uow is not None:
+            ok = store.delete_credential(payload["principal_id"], uow=uow)
+            return {"ok": ok}
+        engine = _engine_of(store, payload)
+        with session_scope.SqlAlchemyUnitOfWork(engine) as short:
+            ok = store.delete_credential(payload["principal_id"], uow=short)
         return {"ok": ok}
 
     def update_credential_email(payload: dict[str, Any]) -> dict[str, Any]:
         store = payload["store"]
-        store.update_email(payload["principal_id"], payload["email"])
+        uow = payload.get("uow")
+        if uow is not None:
+            store.update_email(payload["principal_id"], payload["email"], uow=uow)
+            return {"ok": True}
+        engine = _engine_of(store, payload)
+        with session_scope.SqlAlchemyUnitOfWork(engine) as short:
+            store.update_email(payload["principal_id"], payload["email"], uow=short)
         return {"ok": True}
 
     def check_credentials(payload: dict[str, Any]) -> dict[str, Any]:
-        ref = check.check_credentials(
-            payload["email"], payload["password"], payload["store"]
-        )
-        if ref is None:
+        store = payload["store"]
+        engine = _engine_of(store, payload)
+        email = payload["email"]
+        plain = payload["password"]
+        # Short UoW for read only; Argon2 verify outside UoW.
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            row = store.get_credential(email, uow=uow)
+        if not row:
+            check.verify_password(plain, check.DUMMY_HASH)
             return {"ok": False, "ref": None}
+        principal_id, hashed_password, is_active = row
+        verified, updated = check.verify_password(plain, hashed_password)
+        if not verified:
+            return {"ok": False, "ref": None}
+        if updated:
+            with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+                store.set_password_hash(principal_id, updated, uow=uow)
         return {
             "ok": True,
             "ref": {
-                "principal_id": ref.principal_id,
-                "email": ref.email,
-                "is_active": ref.is_active,
+                "principal_id": principal_id,
+                "email": email,
+                "is_active": is_active,
             },
         }
 
@@ -76,28 +106,57 @@ def _bind() -> dict[str, Any]:
         return {"subject": subject, "html_content": html}
 
     def apply_password(payload: dict[str, Any]) -> dict[str, Any]:
-        ok = password.apply_password(
-            payload["principal_id"], payload["new_password"], payload["store"]
-        )
-        return {"ok": ok}
+        store = payload["store"]
+        uow = payload.get("uow")
+        if uow is not None:
+            ok = password.apply_password(
+                payload["principal_id"], payload["new_password"], store, uow=uow
+            )
+            return {"ok": ok}
+        engine = _engine_of(store, payload)
+        # Hash outside UoW; persist in short UoW.
+        hashed = password.password_hash.hash(payload["new_password"])
+        with session_scope.SqlAlchemyUnitOfWork(engine) as short:
+            store.set_password_hash(payload["principal_id"], hashed, uow=short)
+        return {"ok": True}
 
     def hash_password(payload: dict[str, Any]) -> dict[str, Any]:
         return {"hashed_password": register.hash_password(payload["password"])}
 
     def register_credential(payload: dict[str, Any]) -> dict[str, Any]:
-        ok = register.register_credential(
-            payload["store"],
-            payload["principal_id"],
-            payload["password"],
-            email=payload.get("email"),
-        )
-        return {"ok": ok}
+        store = payload["store"]
+        uow = payload.get("uow")
+        if uow is not None:
+            ok = register.register_credential(
+                store,
+                payload["principal_id"],
+                payload["password"],
+                email=payload.get("email"),
+                uow=uow,
+            )
+            return {"ok": ok}
+        engine = _engine_of(store, payload)
+        hashed = register.hash_password(payload["password"])
+        with session_scope.SqlAlchemyUnitOfWork(engine) as short:
+            email = payload.get("email")
+            if email:
+                store.upsert_credential(
+                    payload["principal_id"], email, hashed, uow=short
+                )
+            else:
+                store.set_password_hash(payload["principal_id"], hashed, uow=short)
+        return {"ok": True}
 
     def verify_current_password(payload: dict[str, Any]) -> dict[str, Any]:
-        ok = register.verify_current_password(
-            payload["store"], payload["principal_id"], payload["password"]
-        )
-        return {"ok": ok}
+        store = payload["store"]
+        engine = _engine_of(store, payload)
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            row = store.get_credential_by_id(payload["principal_id"], uow=uow)
+        if row is None:
+            return {"ok": False}
+        _, hashed = row
+        verified, _ = register.verify_password(payload["password"], hashed)
+        return {"ok": verified}
 
     return {
         "new_credential_store": new_credential_store,

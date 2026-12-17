@@ -11,8 +11,11 @@ def create_item(
     owner_id: str,
     title: str,
     description: str | None,
+    uow: Any = None,
 ) -> Any:
-    return store.create(owner_id=owner_id, title=title, description=description)
+    return store.create(
+        owner_id=owner_id, title=title, description=description, uow=uow
+    )
 
 
 def update_item(
@@ -22,13 +25,14 @@ def update_item(
     caller_id: str,
     is_superuser: bool,
     patch: dict,
+    uow: Any = None,
 ) -> Any:
-    row = store.get(item_id)
+    row = store.get(item_id, uow=uow)
     if row is None:
         return "not_found"
     if not is_superuser and row.owner_id != caller_id:
         return "forbidden"
-    return store.update(item_id, patch)
+    return store.update(item_id, patch, uow=uow)
 
 
 def delete_item(
@@ -37,15 +41,16 @@ def delete_item(
     item_id: str,
     caller_id: str,
     is_superuser: bool,
+    uow: Any = None,
 ) -> Any:
-    row = store.get(item_id)
+    row = store.get(item_id, uow=uow)
     if row is None:
         return "not_found"
     if not is_superuser and row.owner_id != caller_id:
         return "forbidden"
-    store.delete(item_id)
+    store.delete(item_id, uow=uow)
     return "ok"
 
 
-def delete_by_owner(store: Any, *, owner_id: str) -> int:
-    return store.delete_by_owner(owner_id)
+def delete_by_owner(store: Any, *, owner_id: str, uow: Any = None) -> int:
+    return store.delete_by_owner(owner_id, uow=uow)

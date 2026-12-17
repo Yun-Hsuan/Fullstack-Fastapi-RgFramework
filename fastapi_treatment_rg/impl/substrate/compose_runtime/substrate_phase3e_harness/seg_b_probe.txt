@@ -1,0 +1,7 @@
+seg=B
+engine_ids_equal=1
+engine_id=134447333448288
+checkout_count=1
+checkin_count=1
+pre_ping_count=1
+pool_pre_ping=True

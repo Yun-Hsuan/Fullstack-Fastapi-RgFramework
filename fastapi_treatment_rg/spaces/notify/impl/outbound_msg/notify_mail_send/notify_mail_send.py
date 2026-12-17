@@ -44,7 +44,8 @@ def send_mail(
     html_content: str,
     sink: MailSink | None = None,
 ) -> None:
-    target = sink if sink is not None else _DEFAULT_SINK
+    explicit_sink = sink is not None
+    target = sink if explicit_sink else _DEFAULT_SINK
     target.messages.append(
         {
             "email_to": email_to,
@@ -52,7 +53,9 @@ def send_mail(
             "html_content": html_content,
         }
     )
-    _smtp_deliver(email_to, subject, html_content)
+    # Explicit capture sinks (tests) skip SMTP; default sink still delivers when SMTP_HOST set.
+    if not explicit_sink:
+        _smtp_deliver(email_to, subject, html_content)
 
 
 def build_new_account_email(

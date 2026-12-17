@@ -30,11 +30,17 @@ source_kind = "SAME_PLANE_PORT"
 bond_id = "port_directory_persist_to_fetch"
 reason = "Load UserRecord / public principal types from fetch site."
 
+[[allowed_imports]]
+target = "impl/substrate/compose_runtime/substrate_session_scope/"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Opaque UnitOfWork and adapter_session for SQL SoR methods."
+
 [[interfaces]]
 symbol = "new_principal_store"
 inputs = ["engine: Engine | None"]
 outputs = ["SqlPrincipalStore"]
-intent = "t_init factory for SQL principal profile SoR."
+intent = "t_init factory; product path receives shared Engine from composition."
 requires = []
 ensures = []
 invariant = []
@@ -43,7 +49,16 @@ invariant = []
 symbol = "PrincipalRow"
 inputs = []
 outputs = ["SQLModel table s_directory.principal"]
-intent = "Mapped principal profile row; no password hash column."
+intent = "Mapped principal profile row; no password hash; index created_at+id for list ORDER."
+requires = []
+ensures = []
+invariant = []
+
+[[interfaces]]
+symbol = "SqlPrincipalStore.list_rows"
+inputs = ["uow: UnitOfWork", "skip: int", "limit: int"]
+outputs = ["tuple[list, int]"]
+intent = "SQL ORDER BY created_at DESC id DESC OFFSET LIMIT; SQL count; required uow; no Python slice after unbounded all."
 requires = []
 ensures = []
 invariant = []

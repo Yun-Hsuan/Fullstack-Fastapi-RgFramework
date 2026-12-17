@@ -18,33 +18,5 @@ bond_id = "LOCAL"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/conn_edge_public_notify/impl/transport/bridge_notify_dispatch/bridge_notify_dispatch.py"
-target_start_line = 65
-target_end_line = 70
-
-[[edges]]
-edge_id = "e002"
-caller_symbol = "dispatch"
-caller_file = "spaces/conn_edge_public_notify/impl/transport/bridge_notify_dispatch/bridge_notify_dispatch.py"
-caller_line = 30
-callee_symbol = "send_mail"
-callee_site = "notify_mail_send"
-bond_id = "@S_conn_edge_public_notify"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/notify/impl/outbound_msg/notify_mail_send/notify_mail_send.py"
-target_start_line = 41
-target_end_line = 41
-
-[[edges]]
-edge_id = "e003"
-caller_symbol = "dispatch"
-caller_file = "spaces/conn_edge_public_notify/impl/transport/bridge_notify_dispatch/bridge_notify_dispatch.py"
-caller_line = 31
-callee_symbol = "build_new_account_email"
-callee_site = "notify_mail_send"
-bond_id = "@S_conn_edge_public_notify"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/notify/impl/outbound_msg/notify_mail_send/notify_mail_send.py"
-target_start_line = 58
-target_end_line = 58
+target_start_line = 36
+target_end_line = 42

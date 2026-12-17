@@ -159,8 +159,15 @@ def test_admin_delete_user_cascades_items(harness):
         headers={"Authorization": f"Bearer {admin_tok}"},
     )
     assert r.status_code == 200
-    remaining, count = harness["item_store"].list_rows(
-        caller_id=harness["admin_id"], is_superuser=True, skip=0, limit=100
-    )
+    import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
+
+    with session_scope.SqlAlchemyUnitOfWork(harness["item_store"]._engine) as uow:
+        remaining, count = harness["item_store"].list_rows(
+            caller_id=harness["admin_id"],
+            is_superuser=True,
+            skip=0,
+            limit=100,
+            uow=uow,
+        )
     assert count == 0
     assert remaining == []

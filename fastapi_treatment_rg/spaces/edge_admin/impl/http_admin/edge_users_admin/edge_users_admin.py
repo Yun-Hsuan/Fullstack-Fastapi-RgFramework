@@ -76,6 +76,8 @@ def build_users_admin_router(
     creds = cred_store if cred_store is not None else store
 
     def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
+        import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
+
         subject = identity(
             {
                 "routing_key": "decode_access_token",
@@ -85,9 +87,16 @@ def build_users_admin_router(
         )["subject"]
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
-        principal = directory(
-            {"routing_key": "fetch_by_id", "principal_id": subject, "store": store}
-        )["principal"]
+        eng = getattr(store, "_engine", None)
+        with session_scope.SqlAlchemyUnitOfWork(eng) as uow:
+            principal = directory(
+                {
+                    "routing_key": "fetch_by_id",
+                    "principal_id": subject,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
         if principal is None:
             raise HTTPException(status_code=404, detail="User not found")
         if not principal["is_active"]:
@@ -274,38 +283,50 @@ def build_users_admin_router(
         user_id: str,
         current_user: UserPublic = Depends(get_current_user),
     ) -> Message:
-        principal = directory(
-            {"routing_key": "fetch_by_id", "principal_id": user_id, "store": store}
-        )["principal"]
-        if principal is None:
-            raise HTTPException(status_code=404, detail="User not found")
-        if user_id == current_user.id:
-            raise HTTPException(
-                status_code=403,
-                detail="Super users are not allowed to delete themselves",
-            )
-        if item_store is not None:
-            workspace(
+        import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
+
+        eng = getattr(store, "_engine", None)
+        with session_scope.SqlAlchemyUnitOfWork(eng) as uow:
+            principal = directory(
                 {
-                    "routing_key": "delete_by_owner",
-                    "store": item_store,
-                    "owner_id": user_id,
+                    "routing_key": "fetch_by_id",
+                    "principal_id": user_id,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
+            if principal is None:
+                raise HTTPException(status_code=404, detail="User not found")
+            if user_id == current_user.id:
+                raise HTTPException(
+                    status_code=403,
+                    detail="Super users are not allowed to delete themselves",
+                )
+            if item_store is not None:
+                workspace(
+                    {
+                        "routing_key": "delete_by_owner",
+                        "store": item_store,
+                        "owner_id": user_id,
+                        "uow": uow,
+                    }
+                )
+            identity(
+                {
+                    "routing_key": "delete_credential",
+                    "principal_id": user_id,
+                    "store": creds,
+                    "uow": uow,
                 }
             )
-        identity(
-            {
-                "routing_key": "delete_credential",
-                "principal_id": user_id,
-                "store": creds,
-            }
-        )
-        directory(
-            {
-                "routing_key": "delete_principal",
-                "principal_id": user_id,
-                "store": store,
-            }
-        )
+            directory(
+                {
+                    "routing_key": "delete_principal",
+                    "principal_id": user_id,
+                    "store": store,
+                    "uow": uow,
+                }
+            )
         return Message(message="User deleted successfully")
 
     return router

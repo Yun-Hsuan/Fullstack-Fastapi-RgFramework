@@ -13,16 +13,28 @@ aggregate = "credential"
 action = "check"
 
 [[allowed_imports]]
-target = "hashlib"
+target = "pwdlib"
 source_kind = "EXTERNAL"
 bond_id = "NONE"
-reason = "Password hash verify stand-in."
+reason = "PasswordHash facade for verify_and_update and hash."
+
+[[allowed_imports]]
+target = "pwdlib.hashers.argon2"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Argon2Hasher primary hasher matching baseline."
+
+[[allowed_imports]]
+target = "pwdlib.hashers.bcrypt"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "BcryptHasher legacy verify and upgrade path matching baseline."
 
 [[interfaces]]
 symbol = "check_credentials"
 inputs = ["email: str", "password: str", "store: CredentialStore"]
 outputs = ["PrincipalRef | None"]
-intent = "Verify email/password; dummy-hash when missing user (baseline timing posture). Daylight: pbkdf2 stand-in vs baseline pwdlib argon2/bcrypt."
+intent = "Verify email/password; dummy-hash when missing user (baseline timing posture); persist rehash when verify_and_update returns updated hash."
 requires = []
 ensures = []
 invariant = []
@@ -35,8 +47,8 @@ space_complexity = "O(1)"
 [memory_and_effects]
 memory_policy = "NONE"
 ownership_model = "VALUE_COPY"
-global_state = "FORBIDDEN"
-mutation = "PURE"
+global_state = "SCOPED_SINGLETON_EXPLICIT"
+mutation = "OWNED_STATE_MUTATION"
 ambient_io = "NONE"
 banned_ast = ["SHARED_MUTABLE_GLOBAL"]
 

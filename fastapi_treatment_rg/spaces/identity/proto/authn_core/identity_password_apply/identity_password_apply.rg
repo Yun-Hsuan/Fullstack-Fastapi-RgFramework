@@ -13,10 +13,22 @@ aggregate = "password"
 action = "apply"
 
 [[allowed_imports]]
-target = "NONE"
-source_kind = "LOCAL_SITE"
+target = "pwdlib"
+source_kind = "EXTERNAL"
 bond_id = "NONE"
-reason = "No external imports beyond stdlib declared per symbol."
+reason = "PasswordHash facade for hash."
+
+[[allowed_imports]]
+target = "pwdlib.hashers.argon2"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Argon2Hasher primary hasher matching baseline."
+
+[[allowed_imports]]
+target = "pwdlib.hashers.bcrypt"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "BcryptHasher in PasswordHash tuple matching baseline."
 
 [[interfaces]]
 symbol = "apply_password"
@@ -35,8 +47,8 @@ space_complexity = "O(1)"
 [memory_and_effects]
 memory_policy = "NONE"
 ownership_model = "VALUE_COPY"
-global_state = "FORBIDDEN"
-mutation = "PURE"
+global_state = "SCOPED_SINGLETON_EXPLICIT"
+mutation = "OWNED_STATE_MUTATION"
 ambient_io = "NONE"
 banned_ast = ["SHARED_MUTABLE_GLOBAL"]
 

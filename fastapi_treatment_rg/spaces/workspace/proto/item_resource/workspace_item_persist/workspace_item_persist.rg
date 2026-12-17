@@ -30,11 +30,17 @@ source_kind = "SAME_PLANE_PORT"
 bond_id = "port_workspace_persist_to_list"
 reason = "Load ItemRecord / public item types from list site."
 
+[[allowed_imports]]
+target = "impl/substrate/compose_runtime/substrate_session_scope/"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Opaque UnitOfWork and adapter_session for SQL SoR methods."
+
 [[interfaces]]
 symbol = "new_item_store"
 inputs = ["engine: Engine | None"]
 outputs = ["SqlItemStore"]
-intent = "t_init factory for SQL item SoR."
+intent = "t_init factory; product path receives shared Engine from composition."
 requires = []
 ensures = []
 invariant = []
@@ -43,7 +49,16 @@ invariant = []
 symbol = "ItemRow"
 inputs = []
 outputs = ["SQLModel table s_workspace.item"]
-intent = "Mapped item row; owner_id opaque UUID; no user ORM relationship."
+intent = "Mapped item row; owner_id opaque UUID; composite index owner_id+created_at+id; no Field index=True on owner_id alone."
+requires = []
+ensures = []
+invariant = []
+
+[[interfaces]]
+symbol = "SqlItemStore.list_rows"
+inputs = ["uow: UnitOfWork", "caller_id: str", "is_superuser: bool", "skip: int", "limit: int"]
+outputs = ["tuple[list, int]"]
+intent = "SQL WHERE owner_id for non-superuser; ORDER BY created_at DESC id DESC; OFFSET LIMIT; SQL count same predicate; required uow."
 requires = []
 ensures = []
 invariant = []

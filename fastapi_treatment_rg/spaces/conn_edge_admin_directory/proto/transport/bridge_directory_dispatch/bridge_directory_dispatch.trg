@@ -5,116 +5,18 @@ rg_ref = "spaces/conn_edge_admin_directory/proto/transport/bridge_directory_disp
 site_id = "bridge_directory_dispatch"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:55182b729eb2e54b53248651a57dcebc4c756ef4a1bd84364101b2873d826987"
+source_digest = "sha256:5312a9f70179def4e30ff3dbdf7651a20df9c92c90373298a74e4267a14a0294"
 
 [[edges]]
 edge_id = "e001"
 caller_symbol = "dispatch"
 caller_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-caller_line = 82
+caller_line = 93
 callee_symbol = "dispatch"
 callee_site = "bridge_directory_dispatch"
 bond_id = "LOCAL"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-target_start_line = 122
-target_end_line = 127
-
-[[edges]]
-edge_id = "e002"
-caller_symbol = "dispatch"
-caller_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-caller_line = 24
-callee_symbol = "new_principal_store"
-callee_site = "directory_principal_persist"
-bond_id = "@S_conn_edge_admin_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/directory/impl/principal_dir/directory_principal_persist/directory_principal_persist.py"
-target_start_line = 170
-target_end_line = 170
-
-[[edges]]
-edge_id = "e003"
-caller_symbol = "dispatch"
-caller_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-caller_line = 72
-callee_symbol = "fetch_by_email"
-callee_site = "directory_principal_fetch"
-bond_id = "@S_conn_edge_admin_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/directory/impl/principal_dir/directory_principal_fetch/directory_principal_fetch.py"
-target_start_line = 201
-target_end_line = 201
-
-[[edges]]
-edge_id = "e004"
-caller_symbol = "dispatch"
-caller_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-caller_line = 73
-callee_symbol = "fetch_by_id"
-callee_site = "directory_principal_fetch"
-bond_id = "@S_conn_edge_admin_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/directory/impl/principal_dir/directory_principal_fetch/directory_principal_fetch.py"
-target_start_line = 205
-target_end_line = 205
-
-[[edges]]
-edge_id = "e005"
-caller_symbol = "dispatch"
-caller_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-caller_line = 74
-callee_symbol = "list_principals"
-callee_site = "directory_principal_list"
-bond_id = "@S_conn_edge_admin_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/directory/impl/principal_dir/directory_principal_list/directory_principal_list.py"
-target_start_line = 8
-target_end_line = 8
-
-[[edges]]
-edge_id = "e006"
-caller_symbol = "dispatch"
-caller_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-caller_line = 75
-callee_symbol = "create_principal"
-callee_site = "directory_principal_write"
-bond_id = "@S_conn_edge_admin_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/directory/impl/principal_dir/directory_principal_write/directory_principal_write.py"
-target_start_line = 8
-target_end_line = 8
-
-[[edges]]
-edge_id = "e007"
-caller_symbol = "dispatch"
-caller_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-caller_line = 76
-callee_symbol = "update_principal"
-callee_site = "directory_principal_write"
-bond_id = "@S_conn_edge_admin_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/directory/impl/principal_dir/directory_principal_write/directory_principal_write.py"
-target_start_line = 28
-target_end_line = 28
-
-[[edges]]
-edge_id = "e008"
-caller_symbol = "dispatch"
-caller_file = "spaces/conn_edge_admin_directory/impl/transport/bridge_directory_dispatch/bridge_directory_dispatch.py"
-caller_line = 77
-callee_symbol = "delete_principal"
-callee_site = "directory_principal_write"
-bond_id = "@S_conn_edge_admin_directory"
-resolution = "explicit"
-mechanism = "direct_call"
-target_file = "spaces/directory/impl/principal_dir/directory_principal_write/directory_principal_write.py"
-target_start_line = 32
-target_end_line = 32
+target_start_line = 93
+target_end_line = 99

@@ -75,6 +75,34 @@ domain = "substrate"
 aggregate = "asgi"
 action = "factory"
 
+[[sites]]
+role = "ADAPTER"
+impl_file = "substrate_engine_bind.py"
+interface_file = "NONE"
+rg_file = "proto/substrate/compose_runtime/substrate_engine_bind/substrate_engine_bind.rg"
+trg_file = "proto/substrate/compose_runtime/substrate_engine_bind/substrate_engine_bind.trg"
+topo_subdir = "NONE"
+intent = "App-owned shared Engine factory; env pool knobs; checkout metrics; lifespan dispose"
+
+[sites.cka_binding]
+domain = "substrate"
+aggregate = "engine"
+action = "bind"
+
+[[sites]]
+role = "ADAPTER"
+impl_file = "substrate_session_scope.py"
+interface_file = "NONE"
+rg_file = "proto/substrate/compose_runtime/substrate_session_scope/substrate_session_scope.rg"
+trg_file = "proto/substrate/compose_runtime/substrate_session_scope/substrate_session_scope.trg"
+topo_subdir = "NONE"
+intent = "Opaque UnitOfWork Protocol and SqlAlchemy realization; adapter_session private to SQL ADAPTER"
+
+[sites.cka_binding]
+domain = "substrate"
+aggregate = "session"
+action = "scope"
+
 [contract_syntax_profile]
 core_non_derogation = true
 
@@ -114,6 +142,8 @@ host_manifests = [
   "impl/substrate/compose_runtime/Dockerfile.backend",
   "impl/substrate/compose_runtime/Dockerfile.playwright",
   "impl/substrate/compose_runtime/rebuild_phase3a_trg.py",
+  "impl/substrate/compose_runtime/substrate_session_scope/SQL_ACCESS_ARCHITECTURE.md",
+  "impl/substrate/compose_runtime/substrate_session_scope/SKILL.md",
 ]
 
 [ast_binding]
