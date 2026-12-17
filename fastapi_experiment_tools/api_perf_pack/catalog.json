@@ -1,0 +1,302 @@
+[
+  {
+    "id": "login_access_token",
+    "method": "POST",
+    "path": "/login/access-token",
+    "auth": "none",
+    "body_kind": "form",
+    "body": {
+      "username": "{{email}}",
+      "password": "{{password}}"
+    },
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": true
+  },
+  {
+    "id": "login_test_token",
+    "method": "POST",
+    "path": "/login/test-token",
+    "auth": "superuser",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "password_recovery",
+    "method": "POST",
+    "path": "/password-recovery/{{email}}",
+    "auth": "none",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "reset_password",
+    "method": "POST",
+    "path": "/reset-password/",
+    "auth": "none",
+    "body_kind": "json",
+    "body": {
+      "token": "invalid",
+      "new_password": "PerfPackReset1"
+    },
+    "expect_status": 400,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "password_recovery_html",
+    "method": "POST",
+    "path": "/password-recovery-html-content/{{email}}",
+    "auth": "superuser",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "items_list",
+    "method": "GET",
+    "path": "/items/",
+    "auth": "user",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": true
+  },
+  {
+    "id": "items_create",
+    "method": "POST",
+    "path": "/items/",
+    "auth": "user",
+    "body_kind": "json",
+    "body": {
+      "title": "perf",
+      "description": "perf"
+    },
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "items_get",
+    "method": "GET",
+    "path": "/items/{{id}}",
+    "auth": "user",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "items_create",
+    "cold": true,
+    "serial": true,
+    "blast": true
+  },
+  {
+    "id": "items_update",
+    "method": "PUT",
+    "path": "/items/{{id}}",
+    "auth": "user",
+    "body_kind": "json",
+    "body": {
+      "title": "perf-put",
+      "description": "perf"
+    },
+    "expect_status": 200,
+    "setup": "items_create",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "items_delete",
+    "method": "DELETE",
+    "path": "/items/{{id}}",
+    "auth": "user",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "items_create",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "users_signup",
+    "method": "POST",
+    "path": "/users/signup",
+    "auth": "none",
+    "body_kind": "json",
+    "body": {
+      "email": "perf-signup-{{n}}@example.com",
+      "password": "PerfPackUser1",
+      "full_name": "perf"
+    },
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "users_me_get",
+    "method": "GET",
+    "path": "/users/me",
+    "auth": "user",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": true
+  },
+  {
+    "id": "users_me_patch",
+    "method": "PATCH",
+    "path": "/users/me",
+    "auth": "user",
+    "body_kind": "json",
+    "body": {
+      "full_name": "perf"
+    },
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "users_me_password",
+    "method": "PATCH",
+    "path": "/users/me/password",
+    "auth": "superuser",
+    "body_kind": "json",
+    "body": {
+      "current_password": "{{password}}",
+      "new_password": "PerfPackSwap1"
+    },
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "users_me_delete",
+    "method": "DELETE",
+    "path": "/users/me",
+    "auth": "user",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "users_signup",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "users_list",
+    "method": "GET",
+    "path": "/users/",
+    "auth": "superuser",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": true
+  },
+  {
+    "id": "users_create",
+    "method": "POST",
+    "path": "/users/",
+    "auth": "superuser",
+    "body_kind": "json",
+    "body": {
+      "email": "perf-admin-{{n}}@example.com",
+      "password": "PerfPackUser1",
+      "full_name": "perf"
+    },
+    "expect_status": 200,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "users_get",
+    "method": "GET",
+    "path": "/users/{{user_id}}",
+    "auth": "superuser",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "users_create",
+    "cold": true,
+    "serial": true,
+    "blast": true
+  },
+  {
+    "id": "users_patch",
+    "method": "PATCH",
+    "path": "/users/{{user_id}}",
+    "auth": "superuser",
+    "body_kind": "json",
+    "body": {
+      "full_name": "perf-patch"
+    },
+    "expect_status": 200,
+    "setup": "users_create",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "users_delete",
+    "method": "DELETE",
+    "path": "/users/{{user_id}}",
+    "auth": "superuser",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 200,
+    "setup": "users_create",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  },
+  {
+    "id": "utils_test_email",
+    "method": "POST",
+    "path": "/utils/test-email/?email_to=perf-pack@example.com",
+    "auth": "superuser",
+    "body_kind": "none",
+    "body": {},
+    "expect_status": 201,
+    "setup": "",
+    "cold": true,
+    "serial": true,
+    "blast": false
+  }
+]
