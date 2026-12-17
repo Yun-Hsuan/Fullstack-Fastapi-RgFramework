@@ -46,13 +46,13 @@ reason = "HTTP adapter."
 target = "impl/substrate/compose_runtime/substrate_session_scope/"
 source_kind = "EXTERNAL"
 bond_id = "NONE"
-reason = "Opaque UnitOfWork for request-scoped get_uow Depends."
+reason = "Opaque UnitOfWork for S1 short auth fetch only; mail after UoW closed."
 
 [[interfaces]]
 symbol = "build_utils_mail_router"
 inputs = ["user_store: Any", "settings: Any", "mail_sink: Any | None", "engine: Engine"]
 outputs = ["APIRouter"]
-intent = "POST /utils/test-email/ baseline parity (201, superuser); one Depends(get_uow) for get_current_user directory fetch. Daylight: inline HTML vs baseline Jinja."
+intent = "POST /utils/test-email/ baseline parity (201, superuser). Class B: S1 short-TX get_current_user (no Depends get_uow spanning SMTP); S6 send_mail after auth UoW closed. Daylight: inline HTML vs baseline Jinja."
 requires = []
 ensures = []
 invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]

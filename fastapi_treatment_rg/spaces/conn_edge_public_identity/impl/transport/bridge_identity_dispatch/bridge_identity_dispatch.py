@@ -158,6 +158,29 @@ def _bind() -> dict[str, Any]:
         verified, _ = register.verify_password(payload["password"], hashed)
         return {"ok": verified}
 
+    def upsert_credential(payload: dict[str, Any]) -> dict[str, Any]:
+        # Payload-forward only; hashed_password required; no Argon2.
+        store = payload["store"]
+        uow = payload["uow"]
+        store.upsert_credential(
+            payload["principal_id"],
+            payload["email"],
+            payload["hashed_password"],
+            uow=uow,
+        )
+        return {"ok": True}
+
+    def set_password_hash(payload: dict[str, Any]) -> dict[str, Any]:
+        # Payload-forward only; hashed_password required; no Argon2.
+        store = payload["store"]
+        uow = payload["uow"]
+        store.set_password_hash(
+            payload["principal_id"],
+            payload["hashed_password"],
+            uow=uow,
+        )
+        return {"ok": True}
+
     return {
         "new_credential_store": new_credential_store,
         "delete_credential": delete_credential,
@@ -172,6 +195,8 @@ def _bind() -> dict[str, Any]:
         "hash_password": hash_password,
         "register_credential": register_credential,
         "verify_current_password": verify_current_password,
+        "upsert_credential": upsert_credential,
+        "set_password_hash": set_password_hash,
     }
 
 _ROUTES = _bind()

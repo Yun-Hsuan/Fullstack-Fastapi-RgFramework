@@ -5,7 +5,7 @@ rg_ref = "spaces/edge_public/proto/http_edge/tenant_surface/edge_login_route/edg
 site_id = "edge_login_route"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:f6a6d4a8349536edad83267998e0fdf22d6f8333d91559741f2e6a59147a155a"
+source_digest = "sha256:32f95e6bbdb342635557e20d772f9020fb2f9536ce5eb5fd7e4894e4901f3909"
 
 [[edges]]
 edge_id = "e001"
@@ -75,7 +75,7 @@ resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_login_route/edge_login_route.py"
 target_start_line = 259
-target_end_line = 353
+target_end_line = 355
 
 [[edges]]
 edge_id = "e006"
@@ -102,8 +102,8 @@ bond_id = "@S_conn_edge_public_identity"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/conn_edge_public_identity/impl/transport/bridge_identity_dispatch/bridge_identity_dispatch.py"
-target_start_line = 179
-target_end_line = 179
+target_start_line = 204
+target_end_line = 204
 
 [[edges]]
 edge_id = "e008"
@@ -130,19 +130,19 @@ bond_id = "@S_conn_edge_public_identity"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/conn_edge_public_identity/impl/transport/bridge_identity_dispatch/bridge_identity_dispatch.py"
-target_start_line = 179
-target_end_line = 179
+target_start_line = 204
+target_end_line = 204
 
 [[edges]]
 edge_id = "e010"
 caller_symbol = "create_phase3a_app"
 caller_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_login_route/edge_login_route.py"
-caller_line = 332
+caller_line = 333
 callee_symbol = "dispatch"
 callee_site = "bridge_identity_dispatch"
 bond_id = "@S_conn_edge_public_identity"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/conn_edge_public_identity/impl/transport/bridge_identity_dispatch/bridge_identity_dispatch.py"
-target_start_line = 179
-target_end_line = 179
+target_start_line = 204
+target_end_line = 204

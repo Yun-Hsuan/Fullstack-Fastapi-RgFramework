@@ -30,11 +30,23 @@ source_kind = "CROSS_SPACE_CONNECTOR"
 bond_id = "@S_conn_edge_admin_access"
 reason = "Superuser gate via access SPACE."
 
+[[allowed_imports]]
+target = "fastapi"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "HTTP adapter."
+
+[[allowed_imports]]
+target = "impl/substrate/compose_runtime/substrate_session_scope/"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "S1 short-TX directory fetch; HTML/token assembly outside UoW."
+
 [[interfaces]]
 symbol = "build_recover_html_router"
-inputs = ["store: Any", "settings: Any", "mail_sink: Any | None"]
+inputs = ["store: Any", "settings: Any", "mail_sink: Any | None", "engine: Engine"]
 outputs = ["APIRouter"]
-intent = "POST /password-recovery-html-content/{email} superuser-gated HTML baseline parity."
+intent = "POST /password-recovery-html-content/{email} superuser-gated. S1 short auth and short email fetch; JWT/HTML outside any open UoW."
 requires = []
 ensures = []
 invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]

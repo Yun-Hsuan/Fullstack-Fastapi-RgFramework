@@ -8,7 +8,9 @@ from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import HTMLResponse
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel
+from sqlalchemy import Engine
 
+import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
 import spaces.conn_edge_admin_access.impl.transport.bridge_access_dispatch.bridge_access_dispatch as bridge_access_dispatch
 import spaces.conn_edge_admin_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
 import spaces.conn_edge_admin_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
@@ -24,7 +26,12 @@ def build_recover_html_router(
     store: Any,
     settings: Any,
     mail_sink: Any = None,
+    engine: Engine | None = None,
 ) -> APIRouter:
+    if engine is None:
+        engine = getattr(store, "_engine", None)
+    if engine is None:
+        raise RuntimeError("build_recover_html_router requires engine")
     identity = bridge_identity_dispatch.dispatch
     directory = bridge_directory_dispatch.dispatch
     access = bridge_access_dispatch.dispatch
@@ -43,9 +50,15 @@ def build_recover_html_router(
         )["subject"]
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
-        principal = directory(
-            {"routing_key": "fetch_by_id", "principal_id": subject, "store": store}
-        )["principal"]
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            principal = directory(
+                {
+                    "routing_key": "fetch_by_id",
+                    "principal_id": subject,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
         if principal is None:
             raise HTTPException(status_code=404, detail="User not found")
         if not principal["is_active"]:
@@ -74,9 +87,15 @@ def build_recover_html_router(
         response_class=HTMLResponse,
     )
     def recover_password_html_content(email: str) -> HTMLResponse:
-        principal = directory(
-            {"routing_key": "fetch_by_email", "email": email, "store": store}
-        )["principal"]
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            principal = directory(
+                {
+                    "routing_key": "fetch_by_email",
+                    "email": email,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
         if principal is None:
             raise HTTPException(
                 status_code=404,
@@ -84,6 +103,7 @@ def build_recover_html_router(
                     "The user with this username does not exist in the system."
                 ),
             )
+        # Token/HTML outside UoW.
         token = identity(
             {
                 "routing_key": "issue_recovery_token",

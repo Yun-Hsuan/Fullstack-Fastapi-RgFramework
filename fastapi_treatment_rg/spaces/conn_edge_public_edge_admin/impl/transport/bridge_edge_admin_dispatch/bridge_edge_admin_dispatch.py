@@ -16,6 +16,7 @@ def _bind() -> dict[str, Any]:
             payload.get("mail_sink"),
             item_store=payload.get("item_store"),
             cred_store=payload.get("cred_store"),
+            engine=payload.get("engine"),
         )
         return {"router": router}
 
@@ -24,6 +25,7 @@ def _bind() -> dict[str, Any]:
             payload["store"],
             payload["settings"],
             payload.get("mail_sink"),
+            engine=payload.get("engine"),
         )
         return {"router": router}
 

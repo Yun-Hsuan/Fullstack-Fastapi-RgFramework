@@ -34,13 +34,13 @@ reason = "HTTP adapter."
 target = "impl/substrate/compose_runtime/substrate_session_scope/"
 source_kind = "EXTERNAL"
 bond_id = "NONE"
-reason = "Opaque UnitOfWork for request-scoped get_uow Depends."
+reason = "Opaque UnitOfWork; Class A ScopedUow for me get/profile/delete; Class B segmented for signup/password."
 
 [[interfaces]]
 symbol = "build_users_tenant_router"
 inputs = ["store: Any", "settings: Any", "cred_store: Any | None", "engine: Engine"]
 outputs = ["APIRouter"]
-intent = "Mount /users/me*, /users/signup; one Depends(get_uow) shared by get_current_user and mutating handlers; directory payloads carry uow; omit request uow on Argon2 identity verify/apply/register."
+intent = "Mount /users/me*, /users/signup. Class A (read_user_me, update_user_me profile, delete_user_me): ScopedUow scope=function. Class B (register_user, update_password_me): S1 short auth; S2 Argon2 verify+hash only when pool idle; S3 one write UoW with upsert/set_password_hash. FORBIDDEN omit-uow-while-holding; FORBIDDEN verify/hash under open request UoW."
 requires = []
 ensures = []
 invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]

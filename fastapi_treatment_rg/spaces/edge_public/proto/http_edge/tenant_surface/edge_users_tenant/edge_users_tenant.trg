@@ -5,7 +5,7 @@ rg_ref = "spaces/edge_public/proto/http_edge/tenant_surface/edge_users_tenant/ed
 site_id = "edge_users_tenant"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:fd04dd02e54e4677b4f6c9a14396f3eea973d1d1c7dcc274a7fd20dd41ca1348"
+source_digest = "sha256:877759ddc5b20ca9027805fc797d2cd5ef218a2f87562283309ac2a818e1a22e"
 
 [[edges]]
 edge_id = "e001"
@@ -19,4 +19,4 @@ resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/edge_public/impl/http_edge/tenant_surface/edge_users_tenant/edge_users_tenant.py"
 target_start_line = 54
-target_end_line = 260
+target_end_line = 300

@@ -40,13 +40,13 @@ reason = "HTTP adapter."
 target = "impl/substrate/compose_runtime/substrate_session_scope/"
 source_kind = "EXTERNAL"
 bond_id = "NONE"
-reason = "Opaque UnitOfWork for request-scoped get_uow Depends."
+reason = "Opaque UnitOfWork; hot-path Class A ScopedUow Depends(get_uow, scope=function)."
 
 [[interfaces]]
 symbol = "build_items_router"
 inputs = ["item_store: Any", "user_store: Any", "settings: Any", "engine: Engine"]
 outputs = ["APIRouter"]
-intent = "Mount baseline /items CRUD; one Depends(get_uow) shared by get_current_user and handlers; payload.uow opaque; mark_dirty commit policy."
+intent = "Mount baseline /items CRUD. Hot-path Class A: get_current_user and handlers share ScopedUow (Depends get_uow scope=function) so auth+SQL merge one TX; commit before response; FORBIDDEN bare Depends(get_uow)."
 requires = []
 ensures = []
 invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]

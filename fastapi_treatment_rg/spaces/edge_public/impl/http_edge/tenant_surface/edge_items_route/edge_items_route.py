@@ -68,7 +68,7 @@ def build_items_router(
 
     def get_current_user(
         token: str = Depends(oauth2),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
+        uow: session_scope.UnitOfWork = Depends(get_uow, scope="function"),
     ) -> UserPublic:
         subject = identity(
             {
@@ -95,8 +95,8 @@ def build_items_router(
 
     @router.get("/", response_model=ItemsPublic)
     def read_items(
+        uow: session_scope.UnitOfWork = Depends(get_uow, scope="function"),
         current_user: UserPublic = Depends(get_current_user),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
         skip: int = 0,
         limit: int = 100,
     ) -> ItemsPublic:
@@ -119,8 +119,8 @@ def build_items_router(
     @router.get("/{id}", response_model=ItemPublic)
     def read_item(
         id: str,
+        uow: session_scope.UnitOfWork = Depends(get_uow, scope="function"),
         current_user: UserPublic = Depends(get_current_user),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
     ) -> ItemPublic:
         result = workspace(
             {
@@ -142,7 +142,7 @@ def build_items_router(
     def create_item(
         item_in: ItemCreate,
         current_user: UserPublic = Depends(get_current_user),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
+        uow: session_scope.UnitOfWork = Depends(get_uow, scope="function"),
     ) -> ItemPublic:
         created = workspace(
             {
@@ -161,7 +161,7 @@ def build_items_router(
         id: str,
         item_in: ItemUpdate,
         current_user: UserPublic = Depends(get_current_user),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
+        uow: session_scope.UnitOfWork = Depends(get_uow, scope="function"),
     ) -> ItemPublic:
         result = workspace(
             {
@@ -183,8 +183,8 @@ def build_items_router(
     @router.delete("/{id}", response_model=Message)
     def delete_item(
         id: str,
+        uow: session_scope.UnitOfWork = Depends(get_uow, scope="function"),
         current_user: UserPublic = Depends(get_current_user),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
     ) -> Message:
         result = workspace(
             {

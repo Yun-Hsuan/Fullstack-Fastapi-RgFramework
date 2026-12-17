@@ -5,7 +5,6 @@ Daylight: inline HTML vs baseline Jinja test_email.html.
 
 from __future__ import annotations
 
-from collections.abc import Generator
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -76,17 +75,8 @@ def build_utils_mail_router(
         tokenUrl=f"{getattr(settings, 'api_v1_str', '/api/v1')}/login/access-token"
     )
 
-    def get_uow() -> Generator[session_scope.UnitOfWork, None, None]:
-        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
-            try:
-                yield uow
-            except Exception:
-                raise
-
-    def get_current_user(
-        token: str = Depends(oauth2),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
-    ) -> UserPublic:
+    def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
+        """Class B S1: short-TX auth; mail runs after UoW closed."""
         subject = identity(
             {
                 "routing_key": "decode_access_token",
@@ -96,14 +86,15 @@ def build_utils_mail_router(
         )["subject"]
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
-        principal = directory(
-            {
-                "routing_key": "fetch_by_id",
-                "principal_id": subject,
-                "store": user_store,
-                "uow": uow,
-            }
-        )["principal"]
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            principal = directory(
+                {
+                    "routing_key": "fetch_by_id",
+                    "principal_id": subject,
+                    "store": user_store,
+                    "uow": uow,
+                }
+            )["principal"]
         if principal is None:
             raise HTTPException(status_code=404, detail="User not found")
         if not principal["is_active"]:
@@ -133,6 +124,7 @@ def build_utils_mail_router(
         response_model=Message,
     )
     def test_email(email_to: EmailStr) -> Message:
+        # S6: no open SQL UoW across SMTP.
         subject, html = _compose_test_email(
             project_name=settings.project_name, email_to=str(email_to)
         )

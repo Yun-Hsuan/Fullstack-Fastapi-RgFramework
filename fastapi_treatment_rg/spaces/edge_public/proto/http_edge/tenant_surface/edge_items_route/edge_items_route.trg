@@ -5,7 +5,7 @@ rg_ref = "spaces/edge_public/proto/http_edge/tenant_surface/edge_items_route/edg
 site_id = "edge_items_route"
 law_rank = 0
 lang = "python"
-source_digest = "sha256:56643827046cdf2ba5de4f6e323540c85abcf8e2e611eaf5bab6cb578228d577"
+source_digest = "sha256:8d0d8eb74f94d39c7117bf929f1fbd9fd4b90f20b362265ae8365c79c50d35a0"
 
 [[edges]]
 edge_id = "e001"

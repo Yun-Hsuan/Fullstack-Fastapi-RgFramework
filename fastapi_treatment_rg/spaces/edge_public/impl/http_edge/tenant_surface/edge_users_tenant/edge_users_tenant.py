@@ -78,7 +78,7 @@ def build_users_tenant_router(
 
     def get_current_user(
         token: str = Depends(oauth2),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
+        uow: session_scope.UnitOfWork = Depends(get_uow, scope="function"),
     ) -> UserPublic:
         subject = identity(
             {
@@ -103,6 +103,32 @@ def build_users_tenant_router(
             raise HTTPException(status_code=400, detail="Inactive user")
         return UserPublic(**principal)
 
+    def get_current_user_short(token: str = Depends(oauth2)) -> UserPublic:
+        """Class B S1: short-TX auth; never request-scoped UoW Depends."""
+        subject = identity(
+            {
+                "routing_key": "decode_access_token",
+                "token": token,
+                "secret": settings.secret_key,
+            }
+        )["subject"]
+        if not subject:
+            raise HTTPException(status_code=403, detail="Could not validate credentials")
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            principal = directory(
+                {
+                    "routing_key": "fetch_by_id",
+                    "principal_id": subject,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
+        if principal is None:
+            raise HTTPException(status_code=404, detail="User not found")
+        if not principal["is_active"]:
+            raise HTTPException(status_code=400, detail="Inactive user")
+        return UserPublic(**principal)
+
     @router.get("/me", response_model=UserPublic)
     def read_user_me(current_user: UserPublic = Depends(get_current_user)) -> UserPublic:
         return current_user
@@ -111,7 +137,7 @@ def build_users_tenant_router(
     def update_user_me(
         user_in: UserUpdateMe,
         current_user: UserPublic = Depends(get_current_user),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
+        uow: session_scope.UnitOfWork = Depends(get_uow, scope="function"),
     ) -> UserPublic:
         patch = user_in.model_dump(exclude_unset=True)
         if "email" in patch and patch["email"]:
@@ -153,15 +179,16 @@ def build_users_tenant_router(
     @router.patch("/me/password", response_model=Message)
     def update_password_me(
         body: UpdatePassword,
-        current_user: UserPublic = Depends(get_current_user),
+        current_user: UserPublic = Depends(get_current_user_short),
     ) -> Message:
-        # Omit request uow: identity bridge short-TX; Argon2 outside UoW.
+        # S1 done; S2 verify + hash only while pool idle (no open request UoW).
         verified = identity(
             {
                 "routing_key": "verify_current_password",
                 "principal_id": current_user.id,
                 "password": body.current_password,
                 "store": creds,
+                "engine": engine,
             }
         )["ok"]
         if not verified:
@@ -171,20 +198,28 @@ def build_users_tenant_router(
                 status_code=400,
                 detail="New password cannot be the same as the current one",
             )
-        identity(
+        hashed = identity(
             {
-                "routing_key": "apply_password",
-                "principal_id": current_user.id,
-                "new_password": body.new_password,
-                "store": creds,
+                "routing_key": "hash_password",
+                "password": body.new_password,
             }
-        )
+        )["hashed_password"]
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            identity(
+                {
+                    "routing_key": "set_password_hash",
+                    "principal_id": current_user.id,
+                    "hashed_password": hashed,
+                    "store": creds,
+                    "uow": uow,
+                }
+            )
         return Message(message="Password updated successfully")
 
     @router.delete("/me", response_model=Message)
     def delete_user_me(
         current_user: UserPublic = Depends(get_current_user),
-        uow: session_scope.UnitOfWork = Depends(get_uow),
+        uow: session_scope.UnitOfWork = Depends(get_uow, scope="function"),
     ) -> Message:
         if current_user.is_superuser:
             raise HTTPException(
@@ -210,50 +245,55 @@ def build_users_tenant_router(
         return Message(message="User deleted successfully")
 
     @router.post("/signup", response_model=UserPublic)
-    def register_user(
-        user_in: UserRegister,
-        uow: session_scope.UnitOfWork = Depends(get_uow),
-    ) -> UserPublic:
-        existing = directory(
+    def register_user(user_in: UserRegister) -> UserPublic:
+        # Class B: S2 hash outside any UoW, then S3 one write UoW.
+        hashed = identity(
             {
-                "routing_key": "fetch_by_email",
-                "email": user_in.email,
-                "store": store,
-                "uow": uow,
-            }
-        )["principal"]
-        if existing is not None:
-            raise HTTPException(
-                status_code=400,
-                detail="The user with this email already exists in the system",
-            )
-        created = directory(
-            {
-                "routing_key": "create_principal",
-                "email": user_in.email,
-                "full_name": user_in.full_name,
-                "is_active": True,
-                "is_superuser": False,
-                "hashed_password": "",
-                "store": store,
-                "uow": uow,
-            }
-        )
-        if created["status"] == "conflict":
-            raise HTTPException(
-                status_code=400,
-                detail="The user with this email already exists in the system",
-            )
-        # Omit request uow: register hashes outside short TX in identity bridge.
-        identity(
-            {
-                "routing_key": "register_credential",
-                "store": creds,
-                "principal_id": created["principal"]["id"],
+                "routing_key": "hash_password",
                 "password": user_in.password,
-                "email": user_in.email,
             }
-        )
+        )["hashed_password"]
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            existing = directory(
+                {
+                    "routing_key": "fetch_by_email",
+                    "email": user_in.email,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
+            if existing is not None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="The user with this email already exists in the system",
+                )
+            created = directory(
+                {
+                    "routing_key": "create_principal",
+                    "email": user_in.email,
+                    "full_name": user_in.full_name,
+                    "is_active": True,
+                    "is_superuser": False,
+                    "hashed_password": "",
+                    "store": store,
+                    "uow": uow,
+                }
+            )
+            if created["status"] == "conflict":
+                raise HTTPException(
+                    status_code=400,
+                    detail="The user with this email already exists in the system",
+                )
+            identity(
+                {
+                    "routing_key": "upsert_credential",
+                    "store": creds,
+                    "principal_id": created["principal"]["id"],
+                    "email": user_in.email,
+                    "hashed_password": hashed,
+                    "uow": uow,
+                }
+            )
         return UserPublic(**created["principal"])
 
     return router

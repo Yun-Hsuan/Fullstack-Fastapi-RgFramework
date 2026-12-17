@@ -49,11 +49,17 @@ source_kind = "EXTERNAL"
 bond_id = "NONE"
 reason = "HTTP adapter."
 
+[[allowed_imports]]
+target = "impl/substrate/compose_runtime/substrate_session_scope/"
+source_kind = "EXTERNAL"
+bond_id = "NONE"
+reason = "Opaque UnitOfWork; all admin routes use S1 short auth then one handler business UoW."
+
 [[interfaces]]
 symbol = "build_users_admin_router"
-inputs = ["store: Any", "settings: Any", "mail_sink: Any | None", "item_store: Any | None"]
+inputs = ["store: Any", "settings: Any", "mail_sink: Any | None", "item_store: Any | None", "cred_store: Any | None", "engine: Engine"]
 outputs = ["APIRouter"]
-intent = "Mount admin /users CRUD; cascade item delete via workspace connector."
+intent = "Mount admin /users CRUD. Discipline: S1 short-TX get_current_user (never Depends get_uow); pure SQL list/get/delete open one handler UoW; Class B create/update hash outside then one write UoW then mail after close. FORBIDDEN omit-uow-while-holding."
 requires = []
 ensures = []
 invariant = ["peers are module-level static imports; this symbol does not call importlib, spec_from_file_location, or exec_module"]

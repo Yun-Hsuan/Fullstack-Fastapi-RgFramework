@@ -88,8 +88,8 @@ bond_id = "@S_conn_edge_public_identity"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/conn_edge_public_identity/impl/transport/bridge_identity_dispatch/bridge_identity_dispatch.py"
-target_start_line = 179
-target_end_line = 179
+target_start_line = 204
+target_end_line = 204
 
 [[edges]]
 edge_id = "e007"
@@ -116,5 +116,5 @@ bond_id = "@S_conn_edge_public_identity"
 resolution = "explicit"
 mechanism = "direct_call"
 target_file = "spaces/conn_edge_public_identity/impl/transport/bridge_identity_dispatch/bridge_identity_dispatch.py"
-target_start_line = 179
-target_end_line = 179
+target_start_line = 204
+target_end_line = 204

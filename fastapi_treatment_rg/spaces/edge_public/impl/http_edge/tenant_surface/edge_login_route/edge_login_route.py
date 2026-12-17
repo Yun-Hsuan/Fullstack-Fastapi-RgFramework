@@ -317,6 +317,7 @@ def create_phase3a_app(
             "store": store,
             "settings": settings,
             "mail_sink": mail_sink,
+            "engine": engine,
         }
     )["router"]
     app.include_router(recover_html_router, prefix=prefix)
@@ -337,6 +338,7 @@ def create_phase3a_app(
             "mail_sink": mail_sink,
             "item_store": item_store,
             "cred_store": cred_store,
+            "engine": engine,
         }
     )["router"]
     app.include_router(users_admin_router, prefix=prefix)

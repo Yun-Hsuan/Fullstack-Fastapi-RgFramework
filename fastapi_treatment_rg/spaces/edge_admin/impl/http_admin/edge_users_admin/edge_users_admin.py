@@ -7,7 +7,9 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.security import OAuth2PasswordBearer
 from pydantic import BaseModel, EmailStr
+from sqlalchemy import Engine
 
+import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
 import spaces.conn_edge_admin_access.impl.transport.bridge_access_dispatch.bridge_access_dispatch as bridge_access_dispatch
 import spaces.conn_edge_admin_directory.impl.transport.bridge_directory_dispatch.bridge_directory_dispatch as bridge_directory_dispatch
 import spaces.conn_edge_admin_identity.impl.transport.bridge_identity_dispatch.bridge_identity_dispatch as bridge_identity_dispatch
@@ -63,7 +65,12 @@ def build_users_admin_router(
     mail_sink: Any = None,
     item_store: Any = None,
     cred_store: Any = None,
+    engine: Engine | None = None,
 ) -> APIRouter:
+    if engine is None:
+        engine = getattr(store, "_engine", None)
+    if engine is None:
+        raise RuntimeError("build_users_admin_router requires engine")
     identity = bridge_identity_dispatch.dispatch
     directory = bridge_directory_dispatch.dispatch
     access = bridge_access_dispatch.dispatch
@@ -76,8 +83,7 @@ def build_users_admin_router(
     creds = cred_store if cred_store is not None else store
 
     def get_current_user(token: str = Depends(oauth2)) -> UserPublic:
-        import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
-
+        # S1 short auth; never request-scoped UoW Depends.
         subject = identity(
             {
                 "routing_key": "decode_access_token",
@@ -87,8 +93,7 @@ def build_users_admin_router(
         )["subject"]
         if not subject:
             raise HTTPException(status_code=403, detail="Could not validate credentials")
-        eng = getattr(store, "_engine", None)
-        with session_scope.SqlAlchemyUnitOfWork(eng) as uow:
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
             principal = directory(
                 {
                     "routing_key": "fetch_by_id",
@@ -125,14 +130,16 @@ def build_users_admin_router(
         response_model=UsersPublic,
     )
     def read_users(skip: int = 0, limit: int = 100) -> UsersPublic:
-        listed = directory(
-            {
-                "routing_key": "list_principals",
-                "skip": skip,
-                "limit": limit,
-                "store": store,
-            }
-        )
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            listed = directory(
+                {
+                    "routing_key": "list_principals",
+                    "skip": skip,
+                    "limit": limit,
+                    "store": store,
+                    "uow": uow,
+                }
+            )
         return UsersPublic(
             data=[UserPublic(**row) for row in listed["data"]],
             count=listed["count"],
@@ -144,39 +151,56 @@ def build_users_admin_router(
         response_model=UserPublic,
     )
     def create_user(user_in: UserCreate) -> UserPublic:
-        existing = directory(
-            {"routing_key": "fetch_by_email", "email": user_in.email, "store": store}
-        )["principal"]
-        if existing is not None:
-            raise HTTPException(
-                status_code=400,
-                detail="The user with this email already exists in the system.",
-            )
-        created = directory(
+        # S2 hash outside any UoW.
+        hashed = identity(
             {
-                "routing_key": "create_principal",
-                "email": user_in.email,
-                "full_name": user_in.full_name,
-                "is_active": user_in.is_active,
-                "is_superuser": user_in.is_superuser,
-                "hashed_password": "",
-                "store": store,
-            }
-        )
-        if created["status"] == "conflict":
-            raise HTTPException(
-                status_code=400,
-                detail="The user with this email already exists in the system.",
-            )
-        identity(
-            {
-                "routing_key": "register_credential",
-                "store": creds,
-                "principal_id": created["principal"]["id"],
+                "routing_key": "hash_password",
                 "password": user_in.password,
-                "email": user_in.email,
             }
-        )
+        )["hashed_password"]
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            existing = directory(
+                {
+                    "routing_key": "fetch_by_email",
+                    "email": user_in.email,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
+            if existing is not None:
+                raise HTTPException(
+                    status_code=400,
+                    detail="The user with this email already exists in the system.",
+                )
+            created = directory(
+                {
+                    "routing_key": "create_principal",
+                    "email": user_in.email,
+                    "full_name": user_in.full_name,
+                    "is_active": user_in.is_active,
+                    "is_superuser": user_in.is_superuser,
+                    "hashed_password": "",
+                    "store": store,
+                    "uow": uow,
+                }
+            )
+            if created["status"] == "conflict":
+                raise HTTPException(
+                    status_code=400,
+                    detail="The user with this email already exists in the system.",
+                )
+            identity(
+                {
+                    "routing_key": "upsert_credential",
+                    "store": creds,
+                    "principal_id": created["principal"]["id"],
+                    "email": user_in.email,
+                    "hashed_password": hashed,
+                    "uow": uow,
+                }
+            )
+            principal_out = created["principal"]
+        # S6 mail after UoW closed.
         if getattr(settings, "emails_enabled", True) and user_in.email:
             mail = notify(
                 {
@@ -196,7 +220,7 @@ def build_users_admin_router(
                     "sink": mail_sink,
                 }
             )
-        return UserPublic(**created["principal"])
+        return UserPublic(**principal_out)
 
     @router.get("/{user_id}", response_model=UserPublic)
     def read_user_by_id(
@@ -210,9 +234,15 @@ def build_users_admin_router(
                 status_code=403,
                 detail="The user doesn't have enough privileges",
             )
-        principal = directory(
-            {"routing_key": "fetch_by_id", "principal_id": user_id, "store": store}
-        )["principal"]
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            principal = directory(
+                {
+                    "routing_key": "fetch_by_id",
+                    "principal_id": user_id,
+                    "store": store,
+                    "uow": uow,
+                }
+            )["principal"]
         if principal is None:
             raise HTTPException(status_code=404, detail="User not found")
         return UserPublic(**principal)
@@ -223,70 +253,90 @@ def build_users_admin_router(
         response_model=UserPublic,
     )
     def update_user(user_id: str, user_in: UserUpdate) -> UserPublic:
-        principal = directory(
-            {"routing_key": "fetch_by_id", "principal_id": user_id, "store": store}
-        )["principal"]
-        if principal is None:
-            raise HTTPException(
-                status_code=404,
-                detail="The user with this id does not exist in the system",
-            )
         patch = user_in.model_dump(exclude_unset=True)
         new_password = patch.pop("password", None)
-        if "email" in patch and patch["email"]:
-            existing = directory(
-                {"routing_key": "fetch_by_email", "email": patch["email"], "store": store}
+        hashed = None
+        if new_password is not None:
+            hashed = identity(
+                {
+                    "routing_key": "hash_password",
+                    "password": new_password,
+                }
+            )["hashed_password"]
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
+            principal = directory(
+                {
+                    "routing_key": "fetch_by_id",
+                    "principal_id": user_id,
+                    "store": store,
+                    "uow": uow,
+                }
             )["principal"]
-            if existing is not None and existing["id"] != user_id:
+            if principal is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="The user with this id does not exist in the system",
+                )
+            if "email" in patch and patch["email"]:
+                existing = directory(
+                    {
+                        "routing_key": "fetch_by_email",
+                        "email": patch["email"],
+                        "store": store,
+                        "uow": uow,
+                    }
+                )["principal"]
+                if existing is not None and existing["id"] != user_id:
+                    raise HTTPException(
+                        status_code=409, detail="User with this email already exists"
+                    )
+            result = directory(
+                {
+                    "routing_key": "update_principal",
+                    "principal_id": user_id,
+                    "patch": patch,
+                    "store": store,
+                    "uow": uow,
+                }
+            )
+            if result["status"] == "not_found":
+                raise HTTPException(
+                    status_code=404,
+                    detail="The user with this id does not exist in the system",
+                )
+            if result["status"] == "conflict":
                 raise HTTPException(
                     status_code=409, detail="User with this email already exists"
                 )
-        result = directory(
-            {
-                "routing_key": "update_principal",
-                "principal_id": user_id,
-                "patch": patch,
-                "store": store,
-            }
-        )
-        if result["status"] == "not_found":
-            raise HTTPException(
-                status_code=404,
-                detail="The user with this id does not exist in the system",
-            )
-        if result["status"] == "conflict":
-            raise HTTPException(
-                status_code=409, detail="User with this email already exists"
-            )
-        if new_password is not None:
-            identity(
-                {
-                    "routing_key": "apply_password",
-                    "principal_id": user_id,
-                    "new_password": new_password,
-                    "store": creds,
-                }
-            )
-        if "email" in patch and patch["email"]:
-            identity(
-                {
-                    "routing_key": "update_credential_email",
-                    "principal_id": user_id,
-                    "email": patch["email"],
-                    "store": creds,
-                }
-            )
-        return UserPublic(**result["principal"])
+            if hashed is not None:
+                identity(
+                    {
+                        "routing_key": "set_password_hash",
+                        "principal_id": user_id,
+                        "hashed_password": hashed,
+                        "store": creds,
+                        "uow": uow,
+                    }
+                )
+            if "email" in patch and patch["email"]:
+                identity(
+                    {
+                        "routing_key": "update_credential_email",
+                        "principal_id": user_id,
+                        "email": patch["email"],
+                        "store": creds,
+                        "uow": uow,
+                    }
+                )
+            principal_out = result["principal"]
+        return UserPublic(**principal_out)
 
     @router.delete("/{user_id}", dependencies=[Depends(require_superuser)])
     def delete_user(
         user_id: str,
         current_user: UserPublic = Depends(get_current_user),
     ) -> Message:
-        import impl.substrate.compose_runtime.substrate_session_scope.substrate_session_scope as session_scope
-
-        eng = getattr(store, "_engine", None)
-        with session_scope.SqlAlchemyUnitOfWork(eng) as uow:
+        with session_scope.SqlAlchemyUnitOfWork(engine) as uow:
             principal = directory(
                 {
                     "routing_key": "fetch_by_id",
