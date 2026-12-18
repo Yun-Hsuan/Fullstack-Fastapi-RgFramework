@@ -1,0 +1,7 @@
+{
+  "checkout_count": 4,
+  "checkin_count": 4,
+  "checkout_duration_ms_sum": 29.63908099809487,
+  "pre_ping_count": 0,
+  "pool_pre_ping": true
+}

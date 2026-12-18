@@ -1,0 +1,12 @@
+{
+  "has_app_state_engine": true,
+  "engine_id": "0x78953c149010",
+  "checkout_count": 0,
+  "counters": {
+    "checkout_count": 0,
+    "checkin_count": 0,
+    "checkout_duration_ms_sum": 0.0,
+    "pre_ping_count": 0,
+    "pool_pre_ping": true
+  }
+}

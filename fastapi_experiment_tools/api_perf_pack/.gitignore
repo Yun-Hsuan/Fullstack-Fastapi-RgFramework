@@ -1,2 +1,6 @@
-out/
+out/*
+!out/archive/
+out/archive/*
+!out/archive/probe_session_discipline/
+!out/archive/probe_session_discipline/**
 .tools/
