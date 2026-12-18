@@ -37,3 +37,7 @@ htmlcov/
 # OS junk
 .DS_Store
 Thumbs.db
+
+# Local-only until these arms are in use
+fastapi_control_plain/
+rust_treatment_rg/
